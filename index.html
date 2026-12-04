@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Bensin Kantor</title>
+
+  <!-- Supaya bisa dipasang di Home Screen iPhone seperti aplikasi -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Bensin">
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="manifest" href="manifest.json">
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <!-- ============ TAB 1: HARI INI ============ -->
+    <section id="tab-hari-ini" class="tab aktif">
+      <header class="judul-halaman">
+        <p class="tanggal" id="tanggal-hari-ini"></p>
+        <h1>Hari Ini</h1>
+      </header>
+
+      <div class="kartu hero">
+        <p class="label">Biaya bensin hari ini</p>
+        <p class="angka-besar" id="biaya-hari-ini">–</p>
+        <p class="sub" id="detail-hari-ini">Belum ada catatan</p>
+      </div>
+
+      <!-- Form berubah sesuai kondisi: pagi (berangkat) / sore (pulang) / selesai -->
+      <div class="kartu" id="form-hari-ini"></div>
+
+      <h2 class="judul-bagian">Bulan ini</h2>
+      <div class="grid-statistik">
+        <div class="kartu kecil"><p class="label">Total biaya</p><p class="angka" id="bulan-biaya">–</p></div>
+        <div class="kartu kecil"><p class="label">Total jarak</p><p class="angka" id="bulan-km">–</p></div>
+        <div class="kartu kecil"><p class="label">Hari ngantor</p><p class="angka" id="bulan-hari">–</p></div>
+        <div class="kartu kecil"><p class="label">Rata-rata / hari</p><p class="angka" id="bulan-rata">–</p></div>
+      </div>
+    </section>
+
+    <!-- ============ TAB 2: GRAFIK ============ -->
+    <section id="tab-grafik" class="tab">
+      <header class="judul-halaman"><h1>Grafik</h1></header>
+
+      <div class="pilih-bulan">
+        <button class="tombol-ikon" id="bulan-sebelum" aria-label="Bulan sebelumnya">‹</button>
+        <span id="label-bulan"></span>
+        <button class="tombol-ikon" id="bulan-sesudah" aria-label="Bulan berikutnya">›</button>
+      </div>
+
+      <div class="kartu">
+        <p class="label">Biaya bensin per hari</p>
+        <p class="angka-besar" id="grafik-total">–</p>
+        <p class="sub" id="grafik-sub"></p>
+        <div class="grafik-wadah" id="grafik"></div>
+        <p class="sub petunjuk">Ketuk batang untuk melihat detail.</p>
+      </div>
+    </section>
+
+    <!-- ============ TAB 3: RIWAYAT ============ -->
+    <section id="tab-riwayat" class="tab">
+      <header class="judul-halaman baris">
+        <h1>Riwayat</h1>
+        <button class="tombol kecil" id="tombol-tambah">+ Tambah</button>
+      </header>
+      <div id="daftar-riwayat"></div>
+    </section>
+
+    <!-- ============ TAB 4: PENGATURAN ============ -->
+    <section id="tab-atur" class="tab">
+      <header class="judul-halaman"><h1>Pengaturan</h1></header>
+
+      <div class="kartu">
+        <label class="field">
+          <span>Harga Pertalite per liter (Rp)</span>
+          <input type="number" inputmode="numeric" id="input-harga" min="1">
+        </label>
+        <button class="tombol" id="simpan-harga">Simpan harga</button>
+        <p class="sub">Harga baru hanya dipakai untuk catatan berikutnya. Catatan lama tetap pakai harga saat itu.</p>
+      </div>
+
+      <h2 class="judul-bagian">Cadangan data</h2>
+      <div class="kartu">
+        <p class="sub">Data tersimpan di HP ini saja. Buat cadangan rutin supaya aman kalau HP ganti atau Safari dibersihkan.</p>
+        <button class="tombol" id="tombol-ekspor">Simpan file cadangan</button>
+        <label class="tombol sekunder">
+          Pulihkan dari file
+          <input type="file" id="input-impor" accept="application/json,.json" hidden>
+        </label>
+      </div>
+
+      <h2 class="judul-bagian">Cara pasang di iPhone</h2>
+      <div class="kartu">
+        <ol class="langkah">
+          <li>Buka halaman ini di <b>Safari</b>.</li>
+          <li>Ketuk tombol <b>Share</b> (kotak dengan panah ke atas).</li>
+          <li>Pilih <b>Add to Home Screen</b>, lalu <b>Add</b>.</li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <!-- Tooltip grafik -->
+  <div id="tooltip" class="tooltip" hidden></div>
+
+  <!-- Jendela edit catatan -->
+  <dialog id="dialog-edit">
+    <form method="dialog" id="form-edit">
+      <h2 id="judul-dialog">Edit catatan</h2>
+      <label class="field"><span>Tanggal</span><input type="date" id="edit-tanggal" required></label>
+      <label class="field"><span>Odometer berangkat (km)</span><input type="number" inputmode="decimal" step="0.1" id="edit-pagi" required></label>
+      <label class="field"><span>Odometer pulang (km)</span><input type="number" inputmode="decimal" step="0.1" id="edit-sore"></label>
+      <label class="field"><span>Konsumsi dari trip (km/l)</span><input type="number" inputmode="decimal" step="0.1" id="edit-kml"></label>
+      <label class="field"><span>Harga per liter (Rp)</span><input type="number" inputmode="numeric" id="edit-harga" required></label>
+      <label class="field"><span>Catatan (opsional)</span><input type="text" id="edit-catatan" maxlength="80"></label>
+      <p class="pesan-error" id="edit-error"></p>
+      <div class="baris-tombol">
+        <button type="button" class="tombol bahaya" id="edit-hapus">Hapus</button>
+        <button type="button" class="tombol sekunder" id="edit-batal">Batal</button>
+        <button type="submit" class="tombol">Simpan</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Navigasi bawah ala aplikasi iPhone -->
+  <nav class="tab-bar">
+    <button data-tab="tab-hari-ini" class="aktif"><span class="ikon">⛽</span>Hari Ini</button>
+    <button data-tab="tab-grafik"><span class="ikon">📊</span>Grafik</button>
+    <button data-tab="tab-riwayat"><span class="ikon">📋</span>Riwayat</button>
+    <button data-tab="tab-atur"><span class="ikon">⚙️</span>Atur</button>
+  </nav>
+
+  <script src="app.js"></script>
+</body>
+</html>

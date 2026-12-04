@@ -1,0 +1,49 @@
+# ⛽ Bensin Kantor
+
+Aplikasi sederhana untuk menghitung **biaya bensin Pertalite** perjalanan ke kantor setiap hari.
+Dibuat sebagai PWA (Progressive Web App), jadi bisa dipasang di Home Screen iPhone seperti aplikasi biasa.
+
+## Cara pakai harian
+
+1. **Pagi, sebelum berangkat:** buka aplikasi, cek angka odometer, lalu ketuk **Simpan berangkat**.
+2. **Sore, setelah sampai rumah:** isi odometer dan angka **km/l** dari layar trip motor, lalu ketuk **Simpan pulang**.
+3. Biaya hari ini langsung dihitung:
+
+```
+jarak  = odometer pulang − odometer berangkat
+liter  = jarak ÷ km/l
+biaya  = liter × harga Pertalite (default Rp10.000/liter)
+```
+
+## Fitur
+
+- **Hari Ini:** biaya hari ini plus ringkasan bulan ini (total biaya, jarak, hari ngantor, rata-rata).
+- **Grafik:** grafik batang biaya per hari, bisa pindah bulan. Ketuk batang untuk melihat detail.
+- **Riwayat:** semua catatan per bulan. Ketuk satu catatan untuk edit/hapus, atau **+ Tambah** untuk mengisi hari yang terlewat.
+- **Atur:** ubah harga Pertalite, simpan dan pulihkan file cadangan.
+- Bisa dibuka tanpa internet, dan otomatis ikut mode gelap iPhone.
+
+> ⚠️ Data tersimpan **di HP kamu saja** (localStorage). Rutin buat cadangan di tab **Atur**.
+
+## Isi folder
+
+| File | Fungsinya |
+|------|-----------|
+| `index.html` | Kerangka halaman (struktur tampilan) |
+| `style.css` | Warna, ukuran, dan tata letak |
+| `app.js` | Logika: simpan data, hitung biaya, gambar grafik |
+| `manifest.json` | Info supaya bisa dipasang sebagai aplikasi |
+| `sw.js` | Service worker, supaya bisa dibuka offline |
+| `icons/` | Ikon aplikasi |
+
+## Mencoba di komputer
+
+```bash
+python3 -m http.server 8000
+```
+
+Lalu buka `http://localhost:8000` di browser.
+
+## Mengubah kode
+
+Setiap kali mengubah file, naikkan nomor `VERSI` di `sw.js` (misal `bensin-v1` → `bensin-v2`) supaya HP mengambil versi terbaru.
