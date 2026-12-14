@@ -1,6 +1,6 @@
 {
-  "name": "Bensin",
-  "short_name": "Bensin",
+  "name": "Ride",
+  "short_name": "Ride",
   "description": "Track what your commute costs in fuel, and when your oil is due.",
   "start_url": "./",
   "scope": "./",

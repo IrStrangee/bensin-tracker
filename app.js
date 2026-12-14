@@ -1,5 +1,5 @@
 /* =========================================================
-   Bensin — tracker biaya Pertalite perjalanan ke kantor
+   Ride — tracker biaya Pertalite perjalanan ke kantor
    Semua data disimpan di localStorage (memori browser di HP).
    Teks di layar memakai bahasa Inggris (seperti aplikasi Focus),
    angka tetap format Indonesia (Rp 6.753 · 31,4 km).
@@ -402,7 +402,7 @@ function unduhKalenderOli(s) {
   const besok = new Date(s.tanggal); besok.setDate(besok.getDate() + 1);
   const sekarang = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
   const ics = [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Bensin//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Ride//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
     'BEGIN:VEVENT',
     `UID:oli-${s.target}@bensin-kantor`,
     `DTSTAMP:${sekarang}`,
@@ -661,7 +661,7 @@ $('simpan-atur').onclick = () => {
 // Ekspor cadangan: di iPhone muncul menu Share (Save to Files / kirim ke WhatsApp)
 $('tombol-ekspor').onclick = async () => {
   const isi = JSON.stringify({ versi: 1, dibuat: new Date().toISOString(), pengaturan: bacaPengaturan(), catatan: bacaCatatan() }, null, 2);
-  const namaFile = `cadangan-bensin-${tanggalLokal()}.json`;
+  const namaFile = `ride-backup-${tanggalLokal()}.json`;
   const file = new File([isi], namaFile, { type: 'application/json' });
   if (navigator.canShare?.({ files: [file] })) {
     try { await navigator.share({ files: [file], title: namaFile }); } catch { /* dibatalkan */ }

@@ -1,4 +1,6 @@
-# ⛽ Bensin Kantor
+# 🏍️ Ride
+
+(Dulu bernama *Bensin Kantor*. Nama repo tetap `bensin-tracker` supaya alamat aplikasinya tidak berubah.)
 
 Aplikasi sederhana untuk menghitung **biaya bensin Pertalite** perjalanan ke kantor setiap hari.
 Dibuat sebagai PWA (Progressive Web App), jadi bisa dipasang di Home Screen iPhone seperti aplikasi biasa.
