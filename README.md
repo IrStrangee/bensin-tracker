@@ -2,6 +2,7 @@
 
 Aplikasi sederhana untuk menghitung **biaya bensin Pertalite** perjalanan ke kantor setiap hari.
 Dibuat sebagai PWA (Progressive Web App), jadi bisa dipasang di Home Screen iPhone seperti aplikasi biasa.
+Tampilannya memakai tema Latte Peach yang sama dengan aplikasi Focus (mode gelap: Mocha).
 
 ## Cara pakai harian
 
@@ -17,7 +18,7 @@ biaya  = liter × harga Pertalite (default Rp10.000/liter)
 
 ## Fitur
 
-- **Hari Ini:** biaya hari ini plus ringkasan bulan ini (total biaya, jarak, hari ngantor, rata-rata).
+- **Hari Ini:** ring umur oli (sisa km sampai ganti oli), biaya hari ini dan bulan ini, tombol besar *Catat berangkat / Catat pulang* yang membuka jendela dari bawah (perkiraan biaya langsung muncul saat mengetik).
 - **Grafik:** grafik batang biaya per hari, bisa pindah bulan. Ketuk batang untuk melihat detail.
 - **Riwayat:** semua catatan per bulan. Ketuk satu catatan untuk edit/hapus, atau **+ Tambah** untuk mengisi hari yang terlewat.
 - **Pengingat ganti oli:** memperkirakan tanggal motor menyentuh jadwal ganti oli (default tiap 2.000 km) dari rata-rata km per hari dalam 30 hari terakhir. Muncul peringatan kuning kalau tinggal ≤3 hari, merah kalau sudah lewat. Ada tombol **Tambah ke Kalender** (alarm 3 hari sebelum dan di hari H) dan **Sudah ganti oli**.
@@ -35,7 +36,7 @@ biaya  = liter × harga Pertalite (default Rp10.000/liter)
 | `app.js` | Logika: simpan data, hitung biaya, gambar grafik |
 | `manifest.json` | Info supaya bisa dipasang sebagai aplikasi |
 | `sw.js` | Service worker, supaya bisa dibuka offline |
-| `icons/` | Ikon aplikasi |
+| `icons/` | Ikon aplikasi (`icon.svg` sumbernya) |
 
 ## Mencoba di komputer
 

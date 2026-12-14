@@ -1,12 +1,13 @@
 // Service worker: menyimpan file aplikasi supaya bisa dibuka offline.
 // Setiap kali kamu mengubah kode, NAIKKAN nomor versi ini supaya HP mengambil versi baru.
-const VERSI = 'bensin-v2';
+const VERSI = 'bensin-v3';
 const FILE = [
   './',
   './index.html',
   './style.css',
   './app.js',
   './manifest.json',
+  './icons/icon.svg',
   './icons/icon-180.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
