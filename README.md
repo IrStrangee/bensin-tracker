@@ -2,12 +2,12 @@
 
 Aplikasi sederhana untuk menghitung **biaya bensin Pertalite** perjalanan ke kantor setiap hari.
 Dibuat sebagai PWA (Progressive Web App), jadi bisa dipasang di Home Screen iPhone seperti aplikasi biasa.
-Tampilannya memakai tema Latte Peach yang sama dengan aplikasi Focus (mode gelap: Mocha).
+Gaya tampilan dan bahasanya (Inggris) mengikuti aplikasi Focus. Tema bawaan: Rosé (bisa diganti di tab You: Peach, Ocean, Lavender, Rosé, Nord, Forest). Angka tetap format Indonesia.
 
 ## Cara pakai harian
 
-1. **Pagi, sebelum berangkat:** buka aplikasi, cek angka odometer, lalu ketuk **Simpan berangkat**.
-2. **Sore, setelah sampai rumah:** isi odometer dan angka **km/l** dari layar trip motor, lalu ketuk **Simpan pulang**.
+1. **Pagi, sebelum berangkat:** buka aplikasi, ketuk **🌅 Heading out**, isi odometer, lalu **Save**.
+2. **Sore, setelah sampai rumah:** ketuk **🌇 Back home**, isi odometer dan angka **km/l** dari layar trip motor, lalu **Save**.
 3. Biaya hari ini langsung dihitung:
 
 ```
@@ -18,14 +18,14 @@ biaya  = liter × harga Pertalite (default Rp10.000/liter)
 
 ## Fitur
 
-- **Hari Ini:** ring umur oli (sisa km sampai ganti oli), biaya hari ini dan bulan ini, tombol besar *Catat berangkat / Catat pulang* yang membuka jendela dari bawah (perkiraan biaya langsung muncul saat mengetik).
-- **Grafik:** grafik batang biaya per hari, bisa pindah bulan. Ketuk batang untuk melihat detail.
-- **Riwayat:** semua catatan per bulan. Ketuk satu catatan untuk edit/hapus, atau **+ Tambah** untuk mengisi hari yang terlewat.
-- **Pengingat ganti oli:** memperkirakan tanggal motor menyentuh jadwal ganti oli (default tiap 2.000 km) dari rata-rata km per hari dalam 30 hari terakhir. Muncul peringatan kuning kalau tinggal ≤3 hari, merah kalau sudah lewat. Ada tombol **Tambah ke Kalender** (alarm 3 hari sebelum dan di hari H) dan **Sudah ganti oli**.
-- **Atur:** ubah harga Pertalite, interval dan odometer ganti oli terakhir, simpan dan pulihkan file cadangan.
+- **Today:** ring umur oli (sisa km sampai ganti oli), biaya hari ini dan bulan ini, tombol besar *Heading out / Back home* yang membuka jendela dari bawah (perkiraan biaya langsung muncul saat mengetik).
+- **Stats:** grafik batang biaya per hari, bisa pindah bulan. Ketuk batang untuk melihat detail.
+- **History:** semua catatan per bulan. Ketuk satu catatan untuk edit/hapus, atau **+ Add** untuk mengisi hari yang terlewat.
+- **Pengingat ganti oli:** memperkirakan tanggal motor menyentuh jadwal ganti oli (default tiap 2.000 km) dari rata-rata km per hari dalam 30 hari terakhir. Muncul peringatan kuning kalau tinggal ≤3 hari, merah kalau sudah lewat. Ada tombol **Add to Calendar** (alarm 3 hari sebelum dan di hari H) dan **Oil changed**.
+- **You:** pilih tema, ubah harga Pertalite, interval dan odometer ganti oli terakhir, simpan dan pulihkan file cadangan.
 - Bisa dibuka tanpa internet, dan otomatis ikut mode gelap iPhone.
 
-> ⚠️ Data tersimpan **di HP kamu saja** (localStorage). Rutin buat cadangan di tab **Atur**.
+> ⚠️ Data tersimpan **di HP kamu saja** (localStorage). Rutin buat cadangan di tab **You → Save a backup**.
 
 ## Isi folder
 

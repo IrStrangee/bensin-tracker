@@ -13,6 +13,7 @@
   --yellow: #df8e1d;
   --green: #40a02b;
   --red: #d20f39;
+  --warn: #b7700f;      /* peringatan oli: selalu amber */
   --shadow: 0 2px 10px rgba(76, 79, 105, .08);
   --glow: 0 8px 20px rgba(230, 69, 83, .3);
   --nav: rgba(255, 255, 255, .92);
@@ -33,6 +34,7 @@
     --yellow: #f9e2af;
     --green: #a6e3a1;
     --red: #f38ba8;
+    --warn: #f9e2af;
     --shadow: 0 2px 10px rgba(0, 0, 0, .25);
     --glow: 0 8px 20px rgba(235, 160, 172, .18);
     --nav: rgba(30, 30, 46, .92);
@@ -78,12 +80,12 @@ main { max-width: 480px; margin: 0 auto; padding: 0 18px; }
 .ring circle { fill: none; stroke-width: 12; }
 .ring-bg { stroke: var(--line); }
 .ring-fg { stroke: var(--green); stroke-linecap: round; transition: stroke-dashoffset 1s ease, stroke .3s; }
-.ring-fg.segera { stroke: var(--yellow); }
+.ring-fg.segera { stroke: var(--warn); }
 .ring-fg.lewat { stroke: var(--red); }
 .ring-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .ring-kecil { font-size: 12px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
 .days { font-size: 50px; font-weight: 800; line-height: 1.1; color: var(--text); font-variant-numeric: tabular-nums; }
-.days.segera { color: var(--yellow); }
+.days.segera { color: var(--warn); }
 .days.lewat { color: var(--red); }
 .days-label { color: var(--muted); font-size: 14px; font-weight: 600; margin-top: 2px; }
 .next { text-align: center; color: var(--muted); font-size: 13px; margin-bottom: 14px; min-height: 1em; }
@@ -105,9 +107,9 @@ main { max-width: 480px; margin: 0 auto; padding: 0 18px; }
 .icon-btn:disabled { opacity: .35; }
 
 /* Kartu peringatan oli */
-.card.peringatan { border: 1.5px solid var(--yellow); background: color-mix(in srgb, var(--yellow) 10%, var(--card)); }
+.card.peringatan { border: 1.5px solid var(--warn); background: color-mix(in srgb, var(--warn) 10%, var(--card)); }
 .card.peringatan.lewat { border-color: var(--red); background: color-mix(in srgb, var(--red) 9%, var(--card)); }
-.card.peringatan h3 { color: var(--yellow); margin-bottom: 4px; }
+.card.peringatan h3 { color: var(--warn); margin-bottom: 4px; }
 .card.peringatan.lewat h3 { color: var(--red); }
 .card.peringatan p { margin: 0 0 12px; font-size: 14px; }
 
@@ -206,3 +208,64 @@ nav.bottom button { background: none; border: none; color: var(--muted); font-si
 nav.bottom svg { width: 23px; height: 23px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
 nav.bottom button.active { color: var(--accent); font-weight: 700; }
 nav.bottom button.active svg { transform: translateY(-2px); }
+
+/* =========================================================
+   PILIHAN TEMA (Atur → Tema). Tiap tema punya versi terang & gelap.
+   --accent  = tombol utama & warna khas
+   --peach / --yellow = warna angka di kartu statistik
+   ========================================================= */
+
+/* Laut — Catppuccin, aksen biru */
+:root[data-tema="laut"] { --accent: #1e66f5; --peach: #1b7f96; --yellow: #5c6fd6; --glow: 0 8px 20px rgba(30, 102, 245, .28); }
+/* Lavender — Catppuccin, aksen ungu */
+:root[data-tema="ungu"] { --accent: #8839ef; --peach: #c03fa0; --yellow: #5c6fd6; --glow: 0 8px 20px rgba(136, 57, 239, .28); }
+/* Rosé — Rosé Pine Dawn */
+:root[data-tema="rose"] {
+  --bg: #faf4ed; --card: #fffaf3; --line: #e6dfda; --soft: #f2e9e1; --text: #575279; --muted: #8a8599;
+  --accent: #a8566e; --peach: #b86460; --yellow: #286983; --green: #56949f; --red: #b4637a;
+  --shadow: 0 2px 10px rgba(87, 82, 121, .08); --glow: 0 8px 20px rgba(180, 99, 122, .28); --nav: rgba(255, 250, 243, .92);
+}
+/* Nord — biru es */
+:root[data-tema="nord"] {
+  --bg: #eceff4; --card: #ffffff; --line: #d8dee9; --soft: #e5e9f0; --text: #2e3440; --muted: #6b7489;
+  --accent: #4c6f99; --peach: #3b7e8c; --yellow: #8c5d82; --green: #5e8a4f; --red: #bf616a;
+  --shadow: 0 2px 10px rgba(46, 52, 64, .08); --glow: 0 8px 20px rgba(76, 111, 153, .3); --nav: rgba(255, 255, 255, .92);
+}
+/* Hutan — Everforest */
+:root[data-tema="hutan"] {
+  --bg: #f4f0d9; --card: #fdf6e3; --line: #e0dcc7; --soft: #efebd4; --text: #5c6a72; --muted: #829181;
+  --accent: #4f7d3c; --peach: #2f8f6b; --yellow: #b36d16; --green: #6c8a00; --red: #e04f4c;
+  --shadow: 0 2px 10px rgba(92, 106, 114, .08); --glow: 0 8px 20px rgba(79, 125, 60, .28); --nav: rgba(253, 246, 227, .92);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-tema="laut"] { --accent: #89b4fa; --peach: #74c7ec; --yellow: #b4befe; --glow: 0 8px 20px rgba(137, 180, 250, .18); }
+  :root[data-tema="ungu"] { --accent: #cba6f7; --peach: #f5c2e7; --yellow: #b4befe; --glow: 0 8px 20px rgba(203, 166, 247, .18); }
+  :root[data-tema="rose"] {
+    --bg: #191724; --card: #1f1d2e; --line: #403d52; --soft: #26233a; --text: #e0def4; --muted: #908caa;
+    --accent: #ebbcba; --on-accent: #191724; --peach: #eb6f92; --yellow: #f6c177; --green: #9ccfd8; --red: #eb6f92;
+    --shadow: 0 2px 10px rgba(0, 0, 0, .3); --glow: 0 8px 20px rgba(235, 188, 186, .15); --nav: rgba(25, 23, 36, .92);
+  }
+  :root[data-tema="nord"] {
+    --bg: #2e3440; --card: #3b4252; --line: #4c566a; --soft: #434c5e; --text: #eceff4; --muted: #a3acbd;
+    --accent: #88c0d0; --on-accent: #2e3440; --peach: #8fbcbb; --yellow: #b48ead; --green: #a3be8c; --red: #bf616a;
+    --shadow: 0 2px 10px rgba(0, 0, 0, .25); --glow: 0 8px 20px rgba(136, 192, 208, .15); --nav: rgba(46, 52, 64, .92);
+  }
+  :root[data-tema="hutan"] {
+    --bg: #2d353b; --card: #343f44; --line: #475258; --soft: #3d484d; --text: #d3c6aa; --muted: #9da9a0;
+    --accent: #a7c080; --on-accent: #2d353b; --peach: #83c092; --yellow: #dbbc7f; --green: #a7c080; --red: #e67e80;
+    --shadow: 0 2px 10px rgba(0, 0, 0, .25); --glow: 0 8px 20px rgba(167, 192, 128, .15); --nav: rgba(45, 53, 59, .92);
+  }
+}
+
+/* Pemilih tema di tab Atur */
+.tema-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tema-btn { background: var(--soft); border: 2px solid transparent; border-radius: 14px; padding: 10px 6px 8px; cursor: pointer;
+  font-family: inherit; font-size: 13px; font-weight: 700; color: var(--text); display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.tema-btn.on { border-color: var(--accent); }
+.tema-btn .swatch { display: flex; }
+.tema-btn .swatch i { width: 18px; height: 18px; border-radius: 50%; margin-left: -5px; border: 2px solid var(--card); }
+.tema-btn .swatch i:first-child { margin-left: 0; }
+
+/* "Rp" kecil di depan angka pada kartu statistik */
+.stat b small { font-size: 11px; font-weight: 700; color: var(--muted); margin-right: 2px; }

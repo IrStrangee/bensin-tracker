@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -10,8 +10,8 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Bensin">
-  <meta name="theme-color" content="#eff1f5" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#1e1e2e" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#faf4ed" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#191724" media="(prefers-color-scheme: dark)">
   <link rel="apple-touch-icon" href="icons/icon-180.png">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.json">
@@ -23,7 +23,7 @@
     <symbol id="i-hari" viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M3 21h13M7 7h5v4H7z"/><path d="M15 9h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3"/></symbol>
     <symbol id="i-grafik" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
     <symbol id="i-riwayat" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="4"/><path d="M8 8h8M8 12h8M8 16h5"/></symbol>
-    <symbol id="i-atur" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></symbol>
+    <symbol id="i-atur" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></symbol>
   </svg>
 
   <header class="top">
@@ -32,7 +32,7 @@
   </header>
 
   <main>
-    <!-- ================= HARI INI ================= -->
+    <!-- ================= TODAY ================= -->
     <section class="tab active" id="tab-hari-ini">
       <p class="hello" id="sapaan"></p>
 
@@ -43,17 +43,17 @@
           <circle class="ring-fg" id="ring-oli" cx="100" cy="100" r="88"/>
         </svg>
         <div class="ring-text">
-          <div class="ring-kecil">🛢️ oli</div>
+          <div class="ring-kecil">🛢️ oil</div>
           <div class="days" id="oli-angka">–</div>
-          <div class="days-label" id="oli-label">km lagi ganti oli</div>
+          <div class="days-label" id="oli-label">km to oil change</div>
         </div>
       </div>
       <div class="next" id="oli-next"></div>
 
       <div class="stats">
-        <div class="stat"><b class="c-peach" id="stat-hari">–</b><span>Rp hari ini</span></div>
-        <div class="stat"><b class="c-accent" id="stat-bulan">–</b><span>Rp bulan ini</span></div>
-        <div class="stat"><b class="c-yellow" id="stat-ngantor">0</b><span>hari ngantor</span></div>
+        <div class="stat"><b class="c-peach" id="stat-hari">–</b><span>spent today</span></div>
+        <div class="stat"><b class="c-accent" id="stat-bulan">–</b><span>this month</span></div>
+        <div class="stat"><b class="c-yellow" id="stat-ngantor">0</b><span>commutes</span></div>
       </div>
 
       <!-- Peringatan oli (muncul kalau tinggal ≤3 hari / sudah lewat) -->
@@ -62,95 +62,101 @@
       <!-- Tombol utama: berubah sesuai kondisi hari ini -->
       <div id="aksi-hari-ini"></div>
 
-      <h2>Bulan ini</h2>
+      <h2>This month</h2>
       <div class="card">
-        <div class="baris-info"><span>Total jarak</span><b id="bulan-km">–</b></div>
-        <div class="baris-info"><span>Total bensin</span><b id="bulan-liter">–</b></div>
-        <div class="baris-info"><span>Rata-rata per hari</span><b id="bulan-rata">–</b></div>
-        <div class="baris-info"><span>Rata-rata km/l</span><b id="bulan-kml">–</b></div>
+        <div class="baris-info"><span>Distance</span><b id="bulan-km">–</b></div>
+        <div class="baris-info"><span>Fuel used</span><b id="bulan-liter">–</b></div>
+        <div class="baris-info"><span>Average per commute</span><b id="bulan-rata">–</b></div>
+        <div class="baris-info"><span>Average economy</span><b id="bulan-kml">–</b></div>
       </div>
 
-      <h2>Oli</h2>
+      <h2>Oil</h2>
       <div class="card" id="oli-kartu"></div>
     </section>
 
-    <!-- ================= GRAFIK ================= -->
+    <!-- ================= STATS ================= -->
     <section class="tab" id="tab-grafik">
       <div class="cal-head">
-        <button class="icon-btn" id="bulan-sebelum" aria-label="Bulan sebelumnya">‹</button>
+        <button class="icon-btn" id="bulan-sebelum" aria-label="Previous month">‹</button>
         <h2 id="label-bulan"></h2>
-        <button class="icon-btn" id="bulan-sesudah" aria-label="Bulan berikutnya">›</button>
+        <button class="icon-btn" id="bulan-sesudah" aria-label="Next month">›</button>
       </div>
 
       <div class="total-besar">
-        <span class="hint">Total biaya bensin</span>
+        <span class="hint">Spent on fuel</span>
         <b id="grafik-total">–</b>
       </div>
 
       <div class="stats">
-        <div class="stat"><b class="c-peach" id="grafik-km">–</b><span>km</span></div>
-        <div class="stat"><b class="c-accent" id="grafik-hari">–</b><span>hari ngantor</span></div>
-        <div class="stat"><b class="c-yellow" id="grafik-rata">–</b><span>Rp rata-rata</span></div>
+        <div class="stat"><b class="c-peach" id="grafik-km">–</b><span>km ridden</span></div>
+        <div class="stat"><b class="c-accent" id="grafik-hari">–</b><span>commutes</span></div>
+        <div class="stat"><b class="c-yellow" id="grafik-rata">–</b><span>per commute</span></div>
       </div>
 
       <div class="card">
-        <h3>Biaya per hari</h3>
+        <h3>Daily fuel cost</h3>
         <div class="grafik-wadah" id="grafik"></div>
-        <p class="hint center">Ketuk batang untuk melihat detail</p>
+        <p class="hint center">Tap a bar for details</p>
       </div>
     </section>
 
-    <!-- ================= RIWAYAT ================= -->
+    <!-- ================= HISTORY ================= -->
     <section class="tab" id="tab-riwayat">
       <div class="judul-baris">
-        <h1>Riwayat</h1>
-        <button class="chip on" id="tombol-tambah">+ Tambah</button>
+        <h1>History</h1>
+        <button class="chip on" id="tombol-tambah">+ Add</button>
       </div>
       <div id="daftar-riwayat"></div>
     </section>
 
-    <!-- ================= ATUR ================= -->
+    <!-- ================= YOU (pengaturan) ================= -->
     <section class="tab" id="tab-atur">
-      <h1>Atur</h1>
+      <h1>You</h1>
 
-      <h2>Bensin & oli</h2>
+      <h2>Theme</h2>
       <div class="card">
-        <label class="row">Harga Pertalite / liter
+        <div class="tema-grid" id="pilih-tema"></div>
+        <p class="hint" style="margin-bottom:0">Dark mode follows your iPhone.</p>
+      </div>
+
+      <h2>Fuel & oil</h2>
+      <div class="card">
+        <label class="row">Pertalite price / liter
           <span class="input-satuan">Rp <input type="number" inputmode="numeric" id="input-harga" min="1"></span>
         </label>
-        <label class="row">Ganti oli setiap
+        <label class="row">Change oil every
           <span class="input-satuan"><input type="number" inputmode="numeric" id="input-interval-oli" min="100" step="100"> km</span>
         </label>
-        <label class="row last">Odometer ganti oli terakhir
+        <label class="row last">Last oil change at
           <span class="input-satuan"><input type="number" inputmode="decimal" step="0.1" id="input-odo-oli" placeholder="–"> km</span>
         </label>
         <p class="pesan-error" id="err-atur"></p>
-        <button class="btn primary" id="simpan-atur">Simpan</button>
-        <p class="hint">Harga baru hanya dipakai untuk catatan berikutnya. Catatan lama tetap pakai harga saat itu.</p>
+        <button class="btn primary" id="simpan-atur">Save</button>
+        <p class="hint">A new price only applies to future logs. Past logs keep the price they were saved with.</p>
       </div>
 
-      <h2>Cadangan data</h2>
+      <h2>Data</h2>
       <div class="card">
-        <p class="hint">Data hanya tersimpan di HP ini. Buat cadangan rutin supaya aman kalau ganti HP.</p>
-        <button class="btn" id="tombol-ekspor">💾 Simpan file cadangan</button>
-        <label class="btn file">📂 Pulihkan dari file<input type="file" id="input-impor" accept="application/json,.json"></label>
+        <p class="hint">Your data lives only on this phone. Back it up now and then, so nothing is lost if you switch phones.</p>
+        <button class="btn" id="tombol-ekspor">💾 Save a backup</button>
+        <label class="btn file">📂 Restore from a backup<input type="file" id="input-impor" accept="application/json,.json"></label>
       </div>
 
-      <h2>Pasang di iPhone</h2>
+      <h2>Install on iPhone</h2>
       <div class="card">
         <ol class="langkah">
-          <li>Buka halaman ini di <b>Safari</b>.</li>
-          <li>Ketuk <b>Share</b> (kotak dengan panah ke atas).</li>
-          <li>Pilih <b>Add to Home Screen</b>, lalu <b>Add</b>.</li>
+          <li>Open this page in <b>Safari</b>.</li>
+          <li>Tap <b>Share</b> (the square with an arrow).</li>
+          <li>Choose <b>Add to Home Screen</b>, then <b>Add</b>.</li>
         </ol>
       </div>
     </section>
   </main>
 
-  <!-- ================= SHEET: catat berangkat / pulang / edit ================= -->
+  <!-- ================= SHEET (jendela dari bawah) ================= -->
   <div class="overlay" id="ov-catat">
     <div class="sheet">
-      <button class="close" data-tutup aria-label="Tutup">✕</button>
+      <button class="close" data-tutup aria-label="Close">✕</button>
       <div id="isi-sheet"></div>
     </div>
   </div>
@@ -159,10 +165,10 @@
   <div class="toast" id="toast"></div>
 
   <nav class="bottom">
-    <button data-tab="tab-hari-ini" class="active"><svg><use href="#i-hari"/></svg>Hari Ini</button>
-    <button data-tab="tab-grafik"><svg><use href="#i-grafik"/></svg>Grafik</button>
-    <button data-tab="tab-riwayat"><svg><use href="#i-riwayat"/></svg>Riwayat</button>
-    <button data-tab="tab-atur"><svg><use href="#i-atur"/></svg>Atur</button>
+    <button data-tab="tab-hari-ini" class="active"><svg><use href="#i-hari"/></svg>Today</button>
+    <button data-tab="tab-grafik"><svg><use href="#i-grafik"/></svg>Stats</button>
+    <button data-tab="tab-riwayat"><svg><use href="#i-riwayat"/></svg>History</button>
+    <button data-tab="tab-atur"><svg><use href="#i-atur"/></svg>You</button>
   </nav>
 
   <script src="app.js"></script>
