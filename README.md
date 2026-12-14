@@ -1,4 +1,4 @@
-# 🏍️ Ride
+# Ride
 
 (Dulu bernama *Bensin Kantor*. Nama repo tetap `bensin-tracker` supaya alamat aplikasinya tidak berubah.)
 
