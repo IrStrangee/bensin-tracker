@@ -11,6 +11,7 @@
 const KUNCI_DATA = 'bensin-kantor:catatan';
 const KUNCI_ATUR = 'bensin-kantor:pengaturan';
 const HARGA_AWAL = 10000; // Pertalite Rp10.000/liter
+const INTERVAL_OLI_AWAL = 2000; // ganti oli tiap 2.000 km
 
 /* ---------- Simpan & baca data ---------- */
 
@@ -23,8 +24,9 @@ function simpanCatatan(daftar) {
   localStorage.setItem(KUNCI_DATA, JSON.stringify(daftar));
 }
 function bacaPengaturan() {
-  try { return { harga: HARGA_AWAL, ...JSON.parse(localStorage.getItem(KUNCI_ATUR)) }; }
-  catch { return { harga: HARGA_AWAL }; }
+  const awal = { harga: HARGA_AWAL, intervalOli: INTERVAL_OLI_AWAL, odoOli: null };
+  try { return { ...awal, ...JSON.parse(localStorage.getItem(KUNCI_ATUR)) }; }
+  catch { return awal; }
 }
 function simpanPengaturan(atur) {
   localStorage.setItem(KUNCI_ATUR, JSON.stringify(atur));
@@ -438,7 +440,10 @@ $('form-edit').addEventListener('submit', (e) => {
    ========================================================= */
 
 function tampilkanPengaturan() {
-  $('input-harga').value = bacaPengaturan().harga;
+  const atur = bacaPengaturan();
+  $('input-harga').value = atur.harga;
+  $('input-interval-oli').value = atur.intervalOli;
+  $('input-odo-oli').value = atur.odoOli ?? '';
 }
 
 $('simpan-harga').onclick = () => {
@@ -481,6 +486,162 @@ $('input-impor').onchange = async (e) => {
   }
 };
 
+/* =========================================================
+   PENGINGAT GANTI OLI
+   Perkiraan dibuat dari selisih odometer 30 hari terakhir:
+     km per hari  = (odometer terbaru − odometer awal) ÷ jumlah hari
+     sisa km      = (odometer oli terakhir + interval) − odometer terbaru
+     hari lagi    = sisa km ÷ km per hari
+   ========================================================= */
+
+const HARI_PERINGATAN = 3; // pengingat muncul kalau tinggal <= 3 hari
+
+// Odometer terbesar yang pernah dicatat
+function odometerTerbaru(daftar) {
+  let maks = null;
+  for (const c of daftar) {
+    for (const v of [c.odoPagi, c.odoSore]) if (v != null && (maks == null || v > maks)) maks = v;
+  }
+  return maks;
+}
+
+// Rata-rata km per hari kalender (akhir pekan ikut dihitung) dari 30 hari terakhir.
+// null kalau datanya belum cukup (minimal 2 catatan yang berjarak >= 3 hari).
+function kmPerHariKalender(daftar) {
+  const batas = new Date(); batas.setDate(batas.getDate() - 30);
+  let isi = daftar.filter((c) => keDate(c.tanggal) >= batas);
+  if (isi.length < 2) isi = daftar; // data 30 hari kurang: pakai semua data
+  if (isi.length < 2) return null;
+  const awal = isi[0], akhir = isi[isi.length - 1];
+  const hari = Math.round((keDate(akhir.tanggal) - keDate(awal.tanggal)) / 86400000) + 1;
+  const jarak = odometerTerbaru(isi) - awal.odoPagi;
+  if (hari < 3 || jarak <= 0) return null;
+  return jarak / hari;
+}
+
+// Hitung status oli. null kalau odometer oli terakhir belum diisi.
+function statusOli() {
+  const atur = bacaPengaturan();
+  if (atur.odoOli == null) return null;
+  const daftar = bacaCatatan();
+  const odoNow = odometerTerbaru(daftar) ?? atur.odoOli;
+  const target = atur.odoOli + atur.intervalOli;
+  const sisa = target - odoNow;
+  const laju = kmPerHariKalender(daftar);
+  const hariLagi = laju ? sisa / laju : null;
+  let tanggal = null;
+  if (hariLagi != null && sisa > 0) {
+    tanggal = new Date();
+    tanggal.setDate(tanggal.getDate() + Math.ceil(hariLagi));
+  }
+  const level = sisa <= 0 ? 'lewat' : hariLagi != null && hariLagi <= HARI_PERINGATAN ? 'segera' : 'aman';
+  return { atur, odoNow, target, sisa, laju, hariLagi, tanggal, level, terpakai: odoNow - atur.odoOli };
+}
+
+function tampilkanOli() {
+  const atas = document.getElementById('oli-atas');
+  const bawah = document.getElementById('oli-bawah');
+  atas.innerHTML = bawah.innerHTML = '';
+  const s = statusOli();
+
+  if (!s) {
+    bawah.innerHTML = `
+      <div class="kartu oli">
+        <p class="form-judul" style="margin:0">🛢️ Pengingat ganti oli</p>
+        <p class="sub">Belum diatur. Isi odometer saat terakhir ganti oli supaya aplikasi bisa memperkirakan jadwal berikutnya.</p>
+        <button class="tombol sekunder" id="btn-ke-atur-oli">Atur sekarang</button>
+      </div>`;
+    document.getElementById('btn-ke-atur-oli').onclick = () => {
+      document.querySelector('.tab-bar [data-tab="tab-atur"]').click();
+      document.getElementById('input-odo-oli').focus();
+    };
+    return;
+  }
+
+  const persen = Math.min(100, Math.max(0, (s.terpakai / s.atur.intervalOli) * 100));
+  const tglTeks = s.tanggal ? s.tanggal.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' }) : null;
+  let judul, kalimat;
+  if (s.level === 'lewat') {
+    judul = '⚠️ Sudah waktunya ganti oli!';
+    kalimat = `Sudah lewat <b>${km(-s.sisa)}</b> dari jadwal (${km(s.target)}).`;
+  } else if (s.level === 'segera') {
+    judul = '🛢️ Segera ganti oli';
+    kalimat = `Sisa <b>${km(s.sisa)}</b>. Diperkirakan tercapai ${Math.ceil(s.hariLagi) <= 1 ? '<b>besok</b>' : `dalam <b>${Math.ceil(s.hariLagi)} hari</b>`} (${tglTeks}).`;
+  } else {
+    judul = '🛢️ Oli';
+    kalimat = s.tanggal
+      ? `Sisa <b>${km(s.sisa)}</b> lagi, perkiraan ganti oli <b>${tglTeks}</b>.`
+      : `Sisa <b>${km(s.sisa)}</b> lagi. Perkiraan tanggal muncul setelah ada catatan minimal 3 hari.`;
+  }
+
+  const html = `
+    <div class="kartu oli ${s.level}">
+      <p class="form-judul" style="margin:0">${judul}</p>
+      <p class="sub">${kalimat}</p>
+      <div class="bar-oli" role="progressbar" aria-valuenow="${Math.round(persen)}" aria-valuemin="0" aria-valuemax="100"><span style="width:${persen}%"></span></div>
+      <p class="sub kecil">${km(Math.max(0, s.terpakai))} dari ${km(s.atur.intervalOli)} sejak ganti oli di odometer ${fmtAngka1.format(s.atur.odoOli)}${s.laju ? ` · rata-rata ${fmtAngka1.format(s.laju)} km/hari` : ''}</p>
+      ${s.tanggal ? `<button class="tombol sekunder" id="btn-kalender-oli">📅 Tambah ke Kalender</button>` : ''}
+      <button class="tombol ${s.level === 'aman' ? 'sekunder' : ''}" id="btn-sudah-oli">Sudah ganti oli</button>
+    </div>`;
+  (s.level === 'aman' ? bawah : atas).innerHTML = html;
+
+  document.getElementById('btn-sudah-oli').onclick = () => sudahGantiOli(s.odoNow);
+  const btnKal = document.getElementById('btn-kalender-oli');
+  if (btnKal) btnKal.onclick = () => unduhKalenderOli(s);
+}
+
+function sudahGantiOli(odoSaran) {
+  const jawab = prompt('Ganti oli di odometer berapa (km)?', odoSaran ?? '');
+  if (jawab == null) return; // dibatalkan
+  const odo = parseFloat(String(jawab).replace(',', '.'));
+  if (!(odo >= 0)) return alert('Angka odometer tidak valid.');
+  simpanPengaturan({ ...bacaPengaturan(), odoOli: odo, tglOli: tanggalLokal() });
+  tampilkanSemua();
+  alert(`Tersimpan. Ganti oli berikutnya di odometer ${fmtAngka1.format(odo + bacaPengaturan().intervalOli)} km.`);
+}
+
+// Buat file .ics (format kalender) supaya bisa ditambahkan ke Kalender iPhone.
+// Acaranya sepanjang hari di tanggal perkiraan, dengan alarm 3 hari sebelumnya (jam 07.00) dan di hari H (jam 07.00).
+function unduhKalenderOli(s) {
+  const tgl = (d) => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+  const besok = new Date(s.tanggal); besok.setDate(besok.getDate() + 1);
+  const sekarang = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  const ics = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Bensin Kantor//ID', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'BEGIN:VEVENT',
+    `UID:oli-${s.target}@bensin-kantor`,
+    `DTSTAMP:${sekarang}`,
+    `DTSTART;VALUE=DATE:${tgl(s.tanggal)}`,
+    `DTEND;VALUE=DATE:${tgl(besok)}`,
+    'SUMMARY:🛢️ Ganti oli motor',
+    `DESCRIPTION:Perkiraan odometer menyentuh ${Math.round(s.target)} km (ganti oli terakhir di ${Math.round(s.atur.odoOli)} km).`,
+    'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:3 hari lagi ganti oli motor', 'TRIGGER:-P2DT17H', 'END:VALARM',
+    'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Hari ini jadwal ganti oli motor', 'TRIGGER:PT7H', 'END:VALARM',
+    'END:VEVENT', 'END:VCALENDAR',
+  ].join('\r\n');
+  const file = new Blob([ics], { type: 'text/calendar' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(file);
+  a.download = 'ganti-oli.ics';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+
+$('simpan-oli').onclick = () => {
+  const interval = parseFloat($('input-interval-oli').value);
+  const odoTeks = $('input-odo-oli').value.trim();
+  const odo = odoTeks ? parseFloat(odoTeks) : null;
+  const err = $('err-oli');
+  if (!(interval >= 100)) return (err.textContent = 'Interval minimal 100 km.');
+  if (odoTeks && !(odo >= 0)) return (err.textContent = 'Odometer tidak valid.');
+  const terbaru = odometerTerbaru(bacaCatatan());
+  if (odo != null && terbaru != null && odo > terbaru) return (err.textContent = `Lebih besar dari odometer terbaru (${fmtAngka1.format(terbaru)} km). Coba cek lagi.`);
+  err.textContent = '';
+  simpanPengaturan({ ...bacaPengaturan(), intervalOli: interval, odoOli: odo });
+  tampilkanSemua();
+  alert(odo == null ? 'Interval disimpan.' : `Tersimpan. Ganti oli berikutnya di odometer ${fmtAngka1.format(odo + interval)} km.`);
+};
+
 /* ---------- Jalankan ---------- */
 
 function tampilkanSemua() {
@@ -488,6 +649,7 @@ function tampilkanSemua() {
   tampilkanGrafik();
   tampilkanRiwayat();
   tampilkanPengaturan();
+  tampilkanOli();
 }
 tampilkanSemua();
 

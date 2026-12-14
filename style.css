@@ -175,3 +175,18 @@ dialog h2 { margin: 0 0 16px; }
 .tab-bar .ikon { display: block; font-size: 22px; margin-bottom: 2px; filter: grayscale(1); opacity: .6; }
 .tab-bar button.aktif { color: var(--aksen); }
 .tab-bar button.aktif .ikon { filter: none; opacity: 1; }
+
+/* ===== Kartu pengingat oli ===== */
+:root { --peringatan: #8a5a00; --peringatan-latar: #fff4d6; --kritis-latar: #ffe5e5; }
+@media (prefers-color-scheme: dark) {
+  :root { --peringatan: #ffcc4d; --peringatan-latar: #3a2e0f; --kritis-latar: #3d1517; }
+}
+.kartu.oli.segera { background: var(--peringatan-latar); border: 1px solid var(--peringatan); }
+.kartu.oli.segera .form-judul { color: var(--peringatan); }
+.kartu.oli.lewat { background: var(--kritis-latar); border: 1px solid var(--bahaya); }
+.kartu.oli.lewat .form-judul { color: var(--bahaya); }
+.bar-oli { height: 8px; background: var(--garis); border-radius: 4px; overflow: hidden; margin-top: 12px; }
+.bar-oli span { display: block; height: 100%; background: var(--aksen); border-radius: 4px; }
+.oli.segera .bar-oli span { background: var(--peringatan); }
+.oli.lewat .bar-oli span { background: var(--bahaya); }
+.sub.kecil { font-size: 12px; }

@@ -27,6 +27,9 @@
         <h1>Hari Ini</h1>
       </header>
 
+      <!-- Peringatan oli muncul di sini kalau sudah dekat / lewat -->
+      <div id="oli-atas"></div>
+
       <div class="kartu hero">
         <p class="label">Biaya bensin hari ini</p>
         <p class="angka-besar" id="biaya-hari-ini">–</p>
@@ -43,6 +46,9 @@
         <div class="kartu kecil"><p class="label">Hari ngantor</p><p class="angka" id="bulan-hari">–</p></div>
         <div class="kartu kecil"><p class="label">Rata-rata / hari</p><p class="angka" id="bulan-rata">–</p></div>
       </div>
+
+      <!-- Info oli kalau masih aman -->
+      <div id="oli-bawah"></div>
     </section>
 
     <!-- ============ TAB 2: GRAFIK ============ -->
@@ -84,6 +90,21 @@
         </label>
         <button class="tombol" id="simpan-harga">Simpan harga</button>
         <p class="sub">Harga baru hanya dipakai untuk catatan berikutnya. Catatan lama tetap pakai harga saat itu.</p>
+      </div>
+
+      <h2 class="judul-bagian">Pengingat ganti oli</h2>
+      <div class="kartu">
+        <label class="field">
+          <span>Ganti oli setiap (km)</span>
+          <input type="number" inputmode="numeric" id="input-interval-oli" min="100" step="100">
+        </label>
+        <label class="field">
+          <span>Odometer saat terakhir ganti oli (km)</span>
+          <input type="number" inputmode="decimal" step="0.1" id="input-odo-oli" placeholder="Lihat stiker bengkel / nota servis">
+        </label>
+        <p class="pesan-error" id="err-oli"></p>
+        <button class="tombol" id="simpan-oli">Simpan pengaturan oli</button>
+        <p class="sub">Pengingat muncul di tab Hari Ini kalau perkiraannya tinggal 3 hari lagi atau kurang.</p>
       </div>
 
       <h2 class="judul-bagian">Cadangan data</h2>

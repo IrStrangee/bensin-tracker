@@ -20,7 +20,8 @@ biaya  = liter × harga Pertalite (default Rp10.000/liter)
 - **Hari Ini:** biaya hari ini plus ringkasan bulan ini (total biaya, jarak, hari ngantor, rata-rata).
 - **Grafik:** grafik batang biaya per hari, bisa pindah bulan. Ketuk batang untuk melihat detail.
 - **Riwayat:** semua catatan per bulan. Ketuk satu catatan untuk edit/hapus, atau **+ Tambah** untuk mengisi hari yang terlewat.
-- **Atur:** ubah harga Pertalite, simpan dan pulihkan file cadangan.
+- **Pengingat ganti oli:** memperkirakan tanggal motor menyentuh jadwal ganti oli (default tiap 2.000 km) dari rata-rata km per hari dalam 30 hari terakhir. Muncul peringatan kuning kalau tinggal ≤3 hari, merah kalau sudah lewat. Ada tombol **Tambah ke Kalender** (alarm 3 hari sebelum dan di hari H) dan **Sudah ganti oli**.
+- **Atur:** ubah harga Pertalite, interval dan odometer ganti oli terakhir, simpan dan pulihkan file cadangan.
 - Bisa dibuka tanpa internet, dan otomatis ikut mode gelap iPhone.
 
 > ⚠️ Data tersimpan **di HP kamu saja** (localStorage). Rutin buat cadangan di tab **Atur**.
