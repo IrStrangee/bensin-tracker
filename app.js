@@ -538,9 +538,34 @@ function statusBensin() {
   const terpakai = literTerpakai(daftar, A.odo, odoNow) * faktor;
   const liter = Math.min(atur.tangki, Math.max(0, atur.tangki + setelah.reduce((t, r) => t + r.liter, 0) - terpakai));
   const kml = kmlRata(daftar) / faktor; // km/l yang sebenarnya
+  return { atur, liter, kml, faktor, nKalibrasi: n, A, adaBotol: setelah.some((r) => r.botol) };
+}
+
+// Kapan bensin menyentuh cadangan? Dihitung hari per hari:
+//   hari pertama  = jenis perjalanan yang dipilih (kalau ada)
+//   hari berikut  = rata-rata km hari yang sama (Senin, Selasa, …) dalam 4 minggu terakhir
+//   belum ada data hari itu = rata-rata km per hari kalender
+function tanggalIsi(b, jenis) {
+  const daftar = bacaCatatan();
   const laju = kmPerHariKalender(daftar);
-  const hariCukup = laju ? (Math.max(0, liter - atur.cadangan) * kml) / laju : null;
-  return { atur, liter, kml, faktor, nKalibrasi: n, hariCukup, A, adaBotol: setelah.some((r) => r.botol) };
+  if (laju == null) return null;
+  const batas = new Date(); batas.setDate(batas.getDate() - 28);
+  const perHari = Array.from({ length: 7 }, () => []);
+  for (const c of daftar) {
+    const h = hitung(c);
+    if (h && keDate(c.tanggal) >= batas) perHari[keDate(c.tanggal).getDay()].push(h.jarak);
+  }
+  const rata = perHari.map((x) => (x.length ? x.reduce((t, v) => t + v, 0) / x.length : laju));
+  const pertama = jenis ? kmJenis(daftar, jenis) : null;
+  const d = keDate(hariRencana());
+  let liter = b.liter;
+  for (let i = 0; i < 60; i++) {
+    const kmHari = i === 0 && pertama ? pertama.km : rata[d.getDay()];
+    liter -= kmHari / b.kml;
+    if (liter < b.atur.cadangan) return new Date(d);
+    d.setDate(d.getDate() + 1);
+  }
+  return 'lama';
 }
 
 // Rata-rata km satu jenis perjalanan (6 terakhir). Belum ada data: rata-rata semua hari.
@@ -625,7 +650,10 @@ function tampilkanBensin() {
   const jenis = rencanaAktif();
   const r = jenis ? ramal(jenis) : null;
   const persen = Math.round((b.liter / b.atur.tangki) * 100);
-  const hari = b.hariCukup == null ? '' : b.hariCukup < 1 ? 'less than a day left' : (Math.floor(b.hariCukup) === 1 ? 'enough for ~1 day' : `enough for ~${fmtAngka0.format(Math.floor(b.hariCukup))} days`);
+  const tIsi = tanggalIsi(b, jenis);
+  const hari = tIsi == null ? '' : tIsi === 'lama' ? 'lasts a good while'
+    : tanggalLokal(tIsi) <= tgl ? `fill up before ${kapan === 'today' ? 'today' : 'tomorrow'}'s ride`
+      : `fill up by ~${tglPendek(tanggalLokal(tIsi))}`;
   w.innerHTML = `
     <div class="card bensin ${r ? r.level : ''}">
       <div class="bensin-atas">
