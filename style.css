@@ -269,3 +269,36 @@ nav.bottom button.active svg { transform: translateY(-2px); }
 
 /* "Rp" kecil di depan angka pada kartu statistik */
 .stat b small { font-size: 11px; font-weight: 700; color: var(--muted); margin-right: 2px; }
+
+/* ---------- Bensin: sisa di tangki & rencana ---------- */
+.card.bensin.mepet { border: 1.5px solid var(--warn); }
+.card.bensin.isi { border: 1.5px solid var(--red); }
+.bensin-atas { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+.bensin-atas .hint { display: block; margin: 0; font-size: 13px; }
+.bensin-atas b { font-size: 28px; color: var(--accent); letter-spacing: -.5px; }
+.bensin-atas .meta { color: var(--muted); font-size: 13px; font-weight: 600; padding-bottom: 6px; }
+.tangki { height: 10px; border-radius: 999px; background: var(--soft); margin: 10px 0 12px; overflow: hidden; }
+.tangki i { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
+.card.bensin.mepet .tangki i { background: var(--warn); }
+.card.bensin.isi .tangki i { background: var(--red); }
+.rencana-label { margin: 0 0 6px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.vonis { border-radius: 14px; padding: 12px 14px; margin: 0 0 12px; background: color-mix(in srgb, var(--green) 12%, var(--card)); }
+.vonis.mepet { background: color-mix(in srgb, var(--warn) 13%, var(--card)); }
+.vonis.isi { background: color-mix(in srgb, var(--red) 11%, var(--card)); }
+.vonis b { display: block; font-size: 16px; margin-bottom: 2px; }
+.vonis.mepet b { color: var(--warn); }
+.vonis.isi b { color: var(--red); }
+.vonis span { font-size: 14px; color: var(--text); }
+.pilih-jenis { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 14px; }
+.pilih-jenis .chip { font-size: 13.5px; padding: 8px 12px; }
+#isi-sheet label.col + .pilih-jenis { margin-top: -6px; }
+label.cek { display: flex; align-items: center; gap: 10px; margin: 6px 0 14px; font-size: 15px; font-weight: 600; }
+label.cek input { width: 22px; height: 22px; accent-color: var(--accent); }
+.h-item .meta.jenis { font-weight: 700; }
+.jenis-baris span small, .jenis-baris b small { display: block; font-size: 12px; color: var(--muted); font-weight: 600; }
+.jenis-baris b { text-align: right; }
+.isi-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.isi-item:last-of-type { border-bottom: none; }
+.isi-item .meta { display: block; font-size: 13px; color: var(--muted); }
+.isi-item .kanan { display: flex; align-items: center; gap: 10px; }
+.hapus-isi { border: none; background: var(--soft); color: var(--muted); width: 28px; height: 28px; border-radius: 9px; font-size: 13px; cursor: pointer; }

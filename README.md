@@ -24,6 +24,9 @@ biaya  = liter × harga Pertalite (default Rp10.000/liter)
 - **Stats:** grafik batang biaya per hari, bisa pindah bulan. Ketuk batang untuk melihat detail.
 - **History:** semua catatan per bulan. Ketuk satu catatan untuk edit/hapus, atau **+ Add** untuk mengisi hari yang terlewat.
 - **Pengingat ganti oli:** memperkirakan tanggal motor menyentuh jadwal ganti oli (default tiap 2.000 km) dari rata-rata km per hari dalam 30 hari terakhir. Muncul peringatan kuning kalau tinggal ≤3 hari, merah kalau sudah lewat. Ada tombol **Add to Calendar** (alarm 3 hari sebelum dan di hari H) dan **Oil changed**.
+- **Sisa bensin:** catat isi bensin (**Filled up**: nominal/liter di pom, atau botol eceran ≈0,8 L). Sejak full tank terakhir (tangki PCX 150 = 8 L), Ride menghitung sisa bensin dari km ÷ km/l harian. Tiap dua kali full tank, Ride mencocokkan trip meter dengan liter yang benar-benar masuk dan menyesuaikan sendiri.
+- **Cukup nggak buat besok?** Setelah *Back home*, Ride bertanya *Where to tomorrow?* (Office, Office + hangout, KRL station, KRL + hangout, Weekend trip, Weekend chill, Day off). Kebutuhan bensin ditebak dari rata-rata km jenis itu, lalu muncul ✅ *You're good*, ⚠️ *Cutting it close* (sisa < 1 L), atau ⛽ *Fill up first*. Muncul lagi pagi hari di *Heading out*.
+- **Stats → By ride type:** rata-rata km, liter dan biaya per jenis perjalanan.
 - **You:** pilih tema, ubah harga Pertalite, interval dan odometer ganti oli terakhir, simpan dan pulihkan file cadangan.
 - Bisa dibuka tanpa internet, dan otomatis ikut mode gelap iPhone.
 

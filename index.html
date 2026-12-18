@@ -56,6 +56,9 @@
         <div class="stat"><b class="c-yellow" id="stat-ngantor">0</b><span>commutes</span></div>
       </div>
 
+      <!-- Sisa bensin + rencana hari ini/besok -->
+      <div id="bensin-kartu"></div>
+
       <!-- Peringatan oli (muncul kalau tinggal ≤3 hari / sudah lewat) -->
       <div id="oli-peringatan"></div>
 
@@ -98,6 +101,10 @@
         <div class="grafik-wadah" id="grafik"></div>
         <p class="hint center">Tap a bar for details</p>
       </div>
+
+      <h2>By ride type</h2>
+      <div class="card" id="per-jenis"></div>
+      <p class="hint center">Average cost per day, all time</p>
     </section>
 
     <!-- ================= HISTORY ================= -->
@@ -127,12 +134,27 @@
         <label class="row">Change oil every
           <span class="input-satuan"><input type="number" inputmode="numeric" id="input-interval-oli" min="100" step="100"> km</span>
         </label>
-        <label class="row last">Last oil change at
+        <label class="row">Last oil change at
           <span class="input-satuan"><input type="number" inputmode="decimal" step="0.1" id="input-odo-oli" placeholder="–"> km</span>
+        </label>
+        <label class="row">Tank size
+          <span class="input-satuan"><input type="number" inputmode="decimal" step="0.1" id="input-tangki"> L</span>
+        </label>
+        <label class="row">Keep in reserve
+          <span class="input-satuan"><input type="number" inputmode="decimal" step="0.1" id="input-cadangan"> L</span>
+        </label>
+        <label class="row last">One bottle (eceran)
+          <span class="input-satuan"><input type="number" inputmode="decimal" step="0.1" id="input-botol"> L</span>
         </label>
         <p class="pesan-error" id="err-atur"></p>
         <button class="btn primary" id="simpan-atur">Save</button>
         <p class="hint">A new price only applies to future logs. Past logs keep the price they were saved with.</p>
+      </div>
+
+      <h2>Fill-ups</h2>
+      <div class="card">
+        <div id="daftar-isi"></div>
+        <button class="btn" id="tombol-isi" style="margin-top:12px;margin-bottom:0">⛽ Log a fill-up</button>
       </div>
 
       <h2>Data</h2>

@@ -18,6 +18,23 @@ const INTERVAL_OLI_AWAL = 2000;  // ganti oli tiap 2.000 km
 const ODO_OLI_AWAL = 47255;      // ganti oli terakhir (diisi sekali saat update)
 const HARI_PERINGATAN = 3;       // pengingat oli muncul kalau tinggal <= 3 hari
 const TEMA_AWAL = 'rose';
+const KUNCI_ISI = 'bensin-kantor:isi'; // riwayat isi bensin
+const TANGKI_AWAL = 8;           // Honda PCX 150 (2018): tangki 8 liter
+const CADANGAN_AWAL = 1;         // sisakan minimal 1 liter biar nggak perlu beli eceran
+const BOTOL_AWAL = 0.8;          // satu botol eceran jarang pas 1 liter
+
+// Jenis perjalanan: [kode, emoji, nama]
+const JENIS = [
+  ['office', '🏢', 'Office'],
+  ['office-plus', '🏢☕', 'Office + hangout'],
+  ['krl', '🚉', 'KRL station'],
+  ['krl-plus', '🚉☕', 'KRL + hangout'],
+  ['weekend-trip', '🛣️', 'Weekend trip'],
+  ['weekend-chill', '🌤️', 'Weekend chill'],
+  ['off', '🛋️', 'Day off'],
+];
+const cariJenis = (k) => JENIS.find((j) => j[0] === k);
+const namaJenis = (k) => { const j = cariJenis(k); return j ? `${j[1]} ${j[2]}` : ''; };
 
 const $ = (id) => document.getElementById(id);
 
@@ -32,7 +49,8 @@ function simpanCatatan(daftar) {
   localStorage.setItem(KUNCI_DATA, JSON.stringify(daftar));
 }
 function bacaPengaturan() {
-  const awal = { harga: HARGA_AWAL, intervalOli: INTERVAL_OLI_AWAL, odoOli: null, tema: TEMA_AWAL };
+  const awal = { harga: HARGA_AWAL, intervalOli: INTERVAL_OLI_AWAL, odoOli: null, tema: TEMA_AWAL,
+    tangki: TANGKI_AWAL, cadangan: CADANGAN_AWAL, botol: BOTOL_AWAL, rencana: null };
   try { return { ...awal, ...JSON.parse(localStorage.getItem(KUNCI_ATUR)) }; }
   catch { return awal; }
 }
@@ -48,6 +66,35 @@ function simpanPengaturan(atur) {
   atur.oliAwalTerisi = true;
   simpanPengaturan(atur);
 })();
+
+function bacaIsi() {
+  try { return JSON.parse(localStorage.getItem(KUNCI_ISI)) || []; }
+  catch { return []; }
+}
+function simpanIsi(daftar) {
+  daftar.sort((a, b) => a.waktu.localeCompare(b.waktu));
+  localStorage.setItem(KUNCI_ISI, JSON.stringify(daftar));
+}
+
+// Sekali saja: label perjalanan 4–18 Des 2026 (diingat-ingat oleh pemilik)
+const LABEL_AWAL = {
+  '2026-12-04': 'office-plus', '2026-12-05': 'weekend-trip', '2026-12-06': 'weekend-chill',
+  '2026-12-07': 'krl-plus', '2026-12-08': 'krl', '2026-12-09': 'office-plus', '2026-12-10': 'office',
+  '2026-12-11': 'office-plus', '2026-12-12': 'weekend-trip', '2026-12-13': 'weekend-chill',
+  '2026-12-14': 'office', '2026-12-15': 'krl-plus', '2026-12-16': 'krl', '2026-12-17': 'office',
+  '2026-12-18': 'krl-plus',
+};
+function isiLabelAwal(paksa = false) {
+  if (bacaPengaturan().labelAwalTerisi && !paksa) return;
+  const daftar = bacaCatatan();
+  let ubah = false;
+  for (const c of daftar) {
+    if (!c.jenis && LABEL_AWAL[c.tanggal]) { c.jenis = LABEL_AWAL[c.tanggal]; ubah = true; }
+  }
+  if (ubah) simpanCatatan(daftar);
+  simpanPengaturan({ ...bacaPengaturan(), labelAwalTerisi: true });
+}
+isiLabelAwal();
 
 /* ---------- Tema warna ---------- */
 
@@ -202,19 +249,26 @@ function tampilkanHariIni() {
 
 function sheetBerangkat() {
   const terakhir = [...bacaCatatan()].reverse().find((c) => c.odoSore != null);
+  let jenis = rencanaAktif();
   bukaSheet(`
     <h1>🌅 Heading out</h1>
     <label class="col">Odometer now (km)
       <input type="number" inputmode="decimal" step="0.1" id="in-pagi" value="${aman(terakhir ? terakhir.odoSore : '')}" placeholder="e.g. 48123">
     </label>
     ${terakhir ? `<p class="hint">Filled in from your last ride home. Change it if it's different.</p>` : ''}
+    <label class="col">Where to today?</label>
+    ${htmlChipJenis(jenis)}
+    <div id="vonis-pagi"></div>
     <p class="pesan-error" id="err-sheet"></p>
-    <button class="btn big primary" id="btn-simpan">Save</button>`);
+    <button class="btn big primary" id="btn-simpan">Save</button>`, false);
+  const tampilVonis = () => ($('vonis-pagi').innerHTML = jenis ? htmlVonis(ramal(jenis), 'today') : '');
+  tampilVonis();
+  pasangChipJenis($('isi-sheet'), (j) => { jenis = j; tampilVonis(); });
   $('btn-simpan').onclick = () => {
     const pagi = parseFloat($('in-pagi').value);
     if (!(pagi >= 0)) return ($('err-sheet').textContent = 'Please enter your odometer reading.');
     const daftar = bacaCatatan();
-    daftar.push({ id: buatId(), tanggal: tanggalLokal(), odoPagi: pagi, odoSore: null, kml: null, harga: bacaPengaturan().harga, catatan: '' });
+    daftar.push({ id: buatId(), tanggal: tanggalLokal(), odoPagi: pagi, odoSore: null, kml: null, harga: bacaPengaturan().harga, catatan: '', jenis });
     simpanCatatan(daftar);
     tutupSheet();
     tampilkanSemua();
@@ -233,10 +287,14 @@ function sheetPulang(id) {
     <label class="col">Fuel economy on your trip meter (km/l)
       <input type="number" inputmode="decimal" step="0.1" id="in-kml" placeholder="e.g. 45">
     </label>
+    <label class="col">Today's ride</label>
+    ${htmlChipJenis(c.jenis)}
     <div class="perkiraan" id="perkiraan"></div>
     <p class="pesan-error" id="err-sheet"></p>
     <button class="btn big primary" id="btn-simpan">Save</button>
     <button class="btn ghost" id="btn-ubah">Fix the morning odometer</button>`);
+  let jenis = c.jenis || null;
+  pasangChipJenis($('isi-sheet'), (j) => (jenis = j));
 
   // Perkiraan biaya langsung muncul saat mengetik
   const perbarui = () => {
@@ -251,11 +309,11 @@ function sheetPulang(id) {
     const err = cekAngka(c.odoPagi, sore, kml);
     if (err) return ($('err-sheet').textContent = err);
     const daftar = bacaCatatan();
-    Object.assign(daftar.find((x) => x.id === id), { odoSore: sore, kml });
+    Object.assign(daftar.find((x) => x.id === id), { odoSore: sore, kml, jenis });
     simpanCatatan(daftar);
-    tutupSheet();
     tampilkanSemua();
     toast(`Logged ✓ ${rupiah(hitung({ ...c, odoSore: sore, kml }).biaya)} today`);
+    sheetRencana(true); // langsung tanya: besok mau ke mana?
   };
   $('btn-ubah').onclick = () => sheetEdit(id);
 }
@@ -422,6 +480,261 @@ function unduhKalenderOli(s) {
 }
 
 /* =========================================================
+   BENSIN: perkiraan sisa bensin di tangki & cukup/tidak untuk besok
+     Titik nol   = isi full tank terakhir (tangki = 8 L)
+     Sisa        = tangki + isi setelahnya − terpakai sejak full tank
+     Terpakai    = km ÷ km/l harian (dari layar trip) × faktor koreksi
+     Faktor      = dicocokkan otomatis tiap 2 kali full tank:
+                   liter yang benar-benar masuk ÷ liter menurut trip meter
+     Kebutuhan   = rata-rata km jenis perjalanan itu ÷ km/l rata-rata
+   ========================================================= */
+
+const L = (n) => `${fmtAngka1.format(n)} L`;
+const VONIS = { aman: ['✅', "You're good"], mepet: ['⚠️', 'Cutting it close'], isi: ['⛽', 'Fill up first'] };
+
+// km/l rata-rata 10 catatan terakhir (menurut trip meter)
+function kmlRata(daftar) {
+  const r = ringkas(daftar.filter((c) => hitung(c)).slice(-10));
+  return r.kml || 40;
+}
+
+// Liter terpakai antara odometer a dan b. Km yang tidak tercatat pakai km/l rata-rata.
+function literTerpakai(daftar, a, b) {
+  if (!(b > a)) return 0;
+  let liter = 0, tercatat = 0;
+  for (const c of daftar) {
+    if (!hitung(c)) continue;
+    const lewat = Math.min(c.odoSore, b) - Math.max(c.odoPagi, a);
+    if (lewat > 0) { liter += lewat / c.kml; tercatat += lewat; }
+  }
+  return liter + Math.max(0, b - a - tercatat) / kmlRata(daftar);
+}
+
+// Bandingkan trip meter dengan bensin yang benar-benar masuk di antara dua full tank
+function faktorKoreksi(daftar, isi) {
+  let perkiraan = 0, nyata = 0, n = 0, A = null, antara = 0;
+  for (const r of isi) {
+    if (r.full) {
+      if (A) {
+        const e = literTerpakai(daftar, A.odo, r.odo);
+        if (e >= 1) { perkiraan += e; nyata += antara + r.liter; n++; }
+      }
+      A = r; antara = 0;
+    } else if (A) antara += r.liter;
+  }
+  return { faktor: n ? Math.min(1.4, Math.max(0.7, nyata / perkiraan)) : 1, n };
+}
+
+function statusBensin() {
+  const isi = bacaIsi();
+  const iFull = isi.map((r) => !!r.full).lastIndexOf(true);
+  if (iFull < 0) return null;
+  const atur = bacaPengaturan();
+  const daftar = bacaCatatan();
+  const A = isi[iFull];
+  const setelah = isi.slice(iFull + 1);
+  const { faktor, n } = faktorKoreksi(daftar, isi);
+  const odoNow = Math.max(odometerTerbaru(daftar) ?? 0, ...isi.map((r) => r.odo));
+  const terpakai = literTerpakai(daftar, A.odo, odoNow) * faktor;
+  const liter = Math.min(atur.tangki, Math.max(0, atur.tangki + setelah.reduce((t, r) => t + r.liter, 0) - terpakai));
+  const kml = kmlRata(daftar) / faktor; // km/l yang sebenarnya
+  const laju = kmPerHariKalender(daftar);
+  const hariCukup = laju ? (Math.max(0, liter - atur.cadangan) * kml) / laju : null;
+  return { atur, liter, kml, faktor, nKalibrasi: n, hariCukup, A, adaBotol: setelah.some((r) => r.botol) };
+}
+
+// Rata-rata km satu jenis perjalanan (6 terakhir). Belum ada data: rata-rata semua hari.
+function kmJenis(daftar, jenis) {
+  if (jenis === 'off') return { km: 0, tebakan: false };
+  const lengkap = daftar.filter((c) => hitung(c));
+  const sama = lengkap.filter((c) => c.jenis === jenis).slice(-6);
+  const pakai = sama.length ? sama : lengkap.slice(-14);
+  if (!pakai.length) return null;
+  return { km: pakai.reduce((t, c) => t + hitung(c).jarak, 0) / pakai.length, tebakan: !sama.length };
+}
+
+function ramal(jenis) {
+  const b = statusBensin();
+  const k = kmJenis(bacaCatatan(), jenis);
+  if (!b || !k) return null;
+  const butuh = k.km / b.kml;
+  const sisa = b.liter - butuh;
+  const level = sisa < 0 ? 'isi' : sisa < b.atur.cadangan ? 'mepet' : 'aman';
+  return { b, km: k.km, tebakan: k.tebakan, butuh, sisa, level };
+}
+
+// Rencana untuk hari apa? Kalau hari ini sudah pulang → besok, selain itu hari ini.
+function hariRencana() {
+  const t = tanggalLokal();
+  const c = bacaCatatan().find((x) => x.tanggal === t);
+  if (c && hitung(c)) { const d = new Date(); d.setDate(d.getDate() + 1); return tanggalLokal(d); }
+  return t;
+}
+function rencanaAktif() {
+  const tgl = hariRencana();
+  if (tgl === tanggalLokal()) {
+    const c = bacaCatatan().find((x) => x.tanggal === tgl);
+    if (c?.jenis) return c.jenis;
+  }
+  const r = bacaPengaturan().rencana;
+  return r && r.tanggal === tgl ? r.jenis : null;
+}
+
+function htmlVonis(r, kapan) {
+  if (!r) return `<p class="hint">Log a full tank once, and Ride can tell you if you have enough.</p>`;
+  const [ikon, judul] = VONIS[r.level];
+  const Kapan = kapan[0].toUpperCase() + kapan.slice(1);
+  const isi = r.level === 'aman'
+    ? `${Kapan} needs ~${L(r.butuh)}. You'd still have ~${L(r.sisa)} after.`
+    : r.level === 'mepet'
+      ? `${Kapan} needs ~${L(r.butuh)}, leaving only ~${L(Math.max(0, r.sisa))}. Top up at a gas station so you don't end up buying bottles.`
+      : `${Kapan} needs ~${L(r.butuh)}, but you only have ~${L(r.b.liter)}. Stop at a gas station first.`;
+  return `<div class="vonis ${r.level}"><b>${ikon} ${judul}</b><span>${isi}${r.tebakan ? ' (A rough guess until you have a few rides of this type.)' : ''}</span></div>`;
+}
+
+// Deretan chip jenis perjalanan
+function htmlChipJenis(terpilih) {
+  return `<div class="pilih-jenis">${JENIS.map(([k, e, n]) =>
+    `<button type="button" class="chip ${k === terpilih ? 'on' : ''}" data-jenis="${k}">${e} ${n}</button>`).join('')}</div>`;
+}
+function pasangChipJenis(wadah, onPilih, bisaKosong = false) {
+  wadah.querySelectorAll('[data-jenis]').forEach((b) => (b.onclick = () => {
+    const nyala = !(bisaKosong && b.classList.contains('on'));
+    wadah.querySelectorAll('[data-jenis]').forEach((x) => x.classList.toggle('on', nyala && x === b));
+    onPilih(nyala ? b.dataset.jenis : null);
+  }));
+}
+
+/* ---------- Kartu bensin di Today ---------- */
+
+function tampilkanBensin() {
+  const w = $('bensin-kartu');
+  const b = statusBensin();
+  if (!b) {
+    w.innerHTML = `
+      <div class="card">
+        <h3>⛽ Fuel</h3>
+        <p class="hint" style="margin-top:0">Fill the tank all the way once and log it here. From then on Ride keeps track of what's left, and tells you if you have enough for tomorrow.</p>
+        <button class="btn primary" data-isi>⛽ Log a fill-up</button>
+      </div>`;
+    w.querySelector('[data-isi]').onclick = sheetIsi;
+    return;
+  }
+  const tgl = hariRencana();
+  const kapan = tgl === tanggalLokal() ? 'today' : 'tomorrow';
+  const jenis = rencanaAktif();
+  const r = jenis ? ramal(jenis) : null;
+  const persen = Math.round((b.liter / b.atur.tangki) * 100);
+  const hari = b.hariCukup == null ? '' : b.hariCukup < 1 ? 'less than a day left' : (Math.floor(b.hariCukup) === 1 ? 'enough for ~1 day' : `enough for ~${fmtAngka0.format(Math.floor(b.hariCukup))} days`);
+  w.innerHTML = `
+    <div class="card bensin ${r ? r.level : ''}">
+      <div class="bensin-atas">
+        <div><span class="hint">Fuel left</span><b>~${L(b.liter)}</b></div>
+        <span class="meta">${hari}</span>
+      </div>
+      <div class="tangki" aria-label="${persen}% full"><i style="width:${persen}%"></i></div>
+      ${jenis ? `<p class="rencana-label">${kapan === 'today' ? 'Today' : 'Tomorrow'} · ${namaJenis(jenis)}</p>${htmlVonis(r, kapan)}` : ''}
+      ${b.adaBotol ? `<p class="hint">Includes bottle fuel, so this is a rough guess until your next full tank.</p>` : ''}
+      <div class="btn-baris">
+        <button class="btn" data-rencana>${jenis ? '✏️ Change plan' : `🗺️ Plan ${kapan}`}</button>
+        <button class="btn" data-isi>⛽ Filled up</button>
+      </div>
+    </div>`;
+  w.querySelector('[data-isi]').onclick = sheetIsi;
+  w.querySelector('[data-rencana]').onclick = () => sheetRencana(false);
+}
+
+// "Where to tomorrow?" — muncul sendiri setelah Back home
+function sheetRencana(setelahPulang) {
+  const tgl = hariRencana();
+  const kapan = tgl === tanggalLokal() ? 'today' : 'tomorrow';
+  bukaSheet(`
+    <h1>🗺️ Where to ${kapan}?</h1>
+    ${htmlChipJenis(rencanaAktif())}
+    <div id="hasil-rencana"></div>
+    <button class="btn ghost" data-tutup id="btn-rencana-tutup">${setelahPulang ? 'Not sure yet' : 'Close'}</button>`, false);
+  const tampil = (jenis) => {
+    $('hasil-rencana').innerHTML = jenis ? htmlVonis(ramal(jenis), kapan) : '';
+    $('btn-rencana-tutup').textContent = jenis ? 'Done' : setelahPulang ? 'Not sure yet' : 'Close';
+  };
+  tampil(rencanaAktif());
+  pasangChipJenis($('isi-sheet'), (jenis) => {
+    simpanPengaturan({ ...bacaPengaturan(), rencana: { tanggal: tgl, jenis } });
+    // Kalau rencananya untuk hari ini dan sudah berangkat, labeli catatan hari ini juga
+    const daftar = bacaCatatan();
+    const c = daftar.find((x) => x.tanggal === tgl);
+    if (c) { c.jenis = jenis; simpanCatatan(daftar); }
+    tampil(jenis);
+    tampilkanSemua();
+  });
+}
+
+function sheetIsi() {
+  const atur = bacaPengaturan();
+  const odoNow = Math.max(odometerTerbaru(bacaCatatan()) ?? 0, ...bacaIsi().map((r) => r.odo)) || '';
+  let cara = 'pom';
+  bukaSheet(`
+    <h1>⛽ Filled up</h1>
+    <div class="pilih-jenis">
+      <button type="button" class="chip on" data-cara="pom">⛽ Gas station</button>
+      <button type="button" class="chip" data-cara="botol">🍶 Bottles (eceran)</button>
+    </div>
+    <label class="col">Odometer at the pump (km)
+      <input type="number" inputmode="decimal" step="0.1" id="i-odo" value="${aman(odoNow)}">
+    </label>
+    <div id="cara-pom">
+      <label class="col">Paid (Rp)
+        <input type="number" inputmode="numeric" id="i-rp" placeholder="e.g. 50000">
+      </label>
+      <label class="col">Liters on the pump screen (optional, more exact)
+        <input type="number" inputmode="decimal" step="0.01" id="i-liter" placeholder="e.g. 5.00">
+      </label>
+      <label class="cek"><input type="checkbox" id="i-full"> Filled it all the way (full tank)</label>
+    </div>
+    <div id="cara-botol" hidden>
+      <label class="col">How many bottles
+        <input type="number" inputmode="numeric" id="i-botol" value="1" min="1">
+      </label>
+      <label class="col">Paid (Rp, optional)
+        <input type="number" inputmode="numeric" id="i-rp-botol">
+      </label>
+      <p class="hint">Counted as ~${fmtAngka1.format(atur.botol)} L a bottle, since bottles are rarely a full liter.</p>
+    </div>
+    <p class="pesan-error" id="err-sheet"></p>
+    <button class="btn big primary" id="btn-simpan">Save</button>`, false);
+
+  document.querySelectorAll('[data-cara]').forEach((b) => (b.onclick = () => {
+    cara = b.dataset.cara;
+    document.querySelectorAll('[data-cara]').forEach((x) => x.classList.toggle('on', x === b));
+    $('cara-pom').hidden = cara !== 'pom';
+    $('cara-botol').hidden = cara !== 'botol';
+  }));
+
+  $('btn-simpan').onclick = () => {
+    const salah = (t) => ($('err-sheet').textContent = t);
+    const odo = parseFloat($('i-odo').value);
+    if (!(odo >= 0)) return salah('Please enter the odometer.');
+    let data;
+    if (cara === 'pom') {
+      const rp = parseFloat($('i-rp').value) || 0;
+      const literLayar = parseFloat($('i-liter').value) || 0;
+      const liter = literLayar || rp / atur.harga;
+      if (!(liter > 0)) return salah('Please enter what you paid, or the liters on the pump.');
+      if (liter > atur.tangki + 0.5) return salah(`That's more than your ${fmtAngka1.format(atur.tangki)} L tank. Please double-check.`);
+      data = { liter, rp: rp || Math.round(liter * atur.harga), full: $('i-full').checked, botol: 0 };
+    } else {
+      const botol = parseInt($('i-botol').value, 10);
+      if (!(botol > 0)) return salah('Please enter how many bottles.');
+      data = { liter: botol * atur.botol, rp: parseFloat($('i-rp-botol').value) || 0, full: false, botol };
+    }
+    simpanIsi([...bacaIsi(), { id: buatId(), waktu: new Date().toISOString(), tanggal: tanggalLokal(), odo, ...data }]);
+    tutupSheet();
+    tampilkanSemua();
+    toast(data.full ? 'Tank full ✓ Ride is tracking your fuel' : `Added ~${L(data.liter)} ✓`);
+  };
+}
+
+/* =========================================================
    TAB 2: STATS (batang biaya per hari dalam satu bulan)
    ========================================================= */
 
@@ -531,6 +844,22 @@ function sembunyikanTooltip() {
 document.addEventListener('click', (e) => { if (!e.target.closest('.area-sentuh')) sembunyikanTooltip(); });
 window.addEventListener('scroll', sembunyikanTooltip, { passive: true });
 
+// Rata-rata per jenis perjalanan (semua data)
+function tampilkanPerJenis() {
+  const daftar = bacaCatatan().filter((c) => hitung(c));
+  const baris = JENIS.map(([kode]) => {
+    const isi = daftar.filter((c) => c.jenis === kode);
+    if (!isi.length) return '';
+    const r = ringkas(isi);
+    return `
+      <div class="baris-info jenis-baris">
+        <span>${namaJenis(kode)}<small>${r.hari}× · ~${fmtAngka0.format(r.jarak / r.hari)} km</small></span>
+        <b>${rupiah(r.rata)}<small>${L(r.liter / r.hari)}</small></b>
+      </div>`;
+  }).join('');
+  $('per-jenis').innerHTML = baris || `<p class="hint" style="margin:0">Pick a ride type when you log, and the averages show up here.</p>`;
+}
+
 /* =========================================================
    TAB 3: HISTORY
    ========================================================= */
@@ -557,6 +886,7 @@ function tampilkanRiwayat() {
       html += `
         <button class="h-item" data-id="${aman(c.id)}">
           <span><b>${aman(tglPendek(c.tanggal))}</b>
+            ${c.jenis ? `<span class="meta jenis">${namaJenis(c.jenis)}</span>` : ''}
             <span class="meta">${h ? `${km(h.jarak)} · ${fmtAngka1.format(c.kml)} km/l` : 'Not back home yet'}${c.catatan ? ' · ' + aman(c.catatan) : ''}</span>
           </span>
           <span class="kanan">${h ? `<b>${rupiah(h.biaya)}</b><span class="meta">${fmtAngka2.format(h.liter)} L</span>` : '<span class="belum">–</span>'}</span>
@@ -579,10 +909,14 @@ function sheetEdit(id) {
     <label class="col">Evening odometer (km)<input type="number" inputmode="decimal" step="0.1" id="e-sore" value="${aman(c?.odoSore ?? '')}"></label>
     <label class="col">Trip meter economy (km/l)<input type="number" inputmode="decimal" step="0.1" id="e-kml" value="${aman(c?.kml ?? '')}"></label>
     <label class="col">Price per liter (Rp)<input type="number" inputmode="numeric" id="e-harga" value="${aman(c ? c.harga : bacaPengaturan().harga)}"></label>
+    <label class="col">Ride type</label>
+    ${htmlChipJenis(c?.jenis)}
     <label class="col">Note (optional)<input type="text" id="e-catatan" maxlength="80" value="${aman(c?.catatan ?? '')}"></label>
     <p class="pesan-error" id="err-sheet"></p>
     <button class="btn big primary" id="btn-simpan">Save</button>
     ${c ? `<button class="btn danger" id="btn-hapus">Delete this log</button>` : ''}`, false);
+  let jenis = c?.jenis || null;
+  pasangChipJenis($('isi-sheet'), (j) => (jenis = j), true);
 
   $('btn-simpan').onclick = () => {
     const tanggal = $('e-tanggal').value;
@@ -605,7 +939,7 @@ function sheetEdit(id) {
     }
     const daftar = bacaCatatan();
     if (daftar.some((x) => x.tanggal === tanggal && x.id !== id)) return salah('That date already has a log. Edit that one instead.');
-    const data = { tanggal, odoPagi: pagi, odoSore: sore, kml, harga, catatan: $('e-catatan').value.trim() };
+    const data = { tanggal, odoPagi: pagi, odoSore: sore, kml, harga, catatan: $('e-catatan').value.trim(), jenis };
     if (c) Object.assign(daftar.find((x) => x.id === id), data);
     else daftar.push({ id: buatId(), ...data });
     simpanCatatan(daftar);
@@ -641,7 +975,39 @@ function tampilkanPengaturan() {
   $('input-harga').value = atur.harga;
   $('input-interval-oli').value = atur.intervalOli;
   $('input-odo-oli').value = atur.odoOli ?? '';
+  $('input-tangki').value = atur.tangki;
+  $('input-cadangan').value = atur.cadangan;
+  $('input-botol').value = atur.botol;
+  tampilkanDaftarIsi();
 }
+
+function tampilkanDaftarIsi() {
+  const isi = bacaIsi().slice().reverse().slice(0, 12);
+  const b = statusBensin();
+  let kal = '';
+  if (b && b.nKalibrasi) {
+    const beda = Math.round((b.faktor - 1) * 100);
+    kal = `<p class="hint">Trip meter check (${b.nKalibrasi} full tank${b.nKalibrasi > 1 ? 's' : ''}): ${
+      Math.abs(beda) < 3 ? 'your trip meter is spot on 👌'
+        : beda > 0 ? `your bike actually uses ~${beda}% more than the trip meter says. Ride already adjusts for it.`
+          : `your bike actually uses ~${-beda}% less than the trip meter says. Ride already adjusts for it.`}</p>`;
+  } else if (b) {
+    kal = `<p class="hint">After your next full tank, Ride checks how accurate your trip meter's km/l is.</p>`;
+  }
+  $('daftar-isi').innerHTML = (isi.length ? isi.map((r) => `
+    <div class="isi-item">
+      <span><b>${aman(tglPendek(r.tanggal))}</b>
+        <span class="meta">${r.botol ? `🍶 ${r.botol} bottle${r.botol > 1 ? 's' : ''}` : r.full ? '⛽ Full tank' : '⛽ Top-up'} · ${L(r.liter)} · ${fmtAngka0.format(r.odo)} km</span></span>
+      <span class="kanan">${r.rp ? `<b>${rupiah(r.rp)}</b>` : ''}<button class="hapus-isi" data-hapus-isi="${aman(r.id)}" aria-label="Delete">✕</button></span>
+    </div>`).join('') : `<p class="hint" style="margin-top:0">No fill-ups yet.</p>`) + kal;
+  $('daftar-isi').querySelectorAll('[data-hapus-isi]').forEach((btn) => (btn.onclick = () => {
+    if (!confirm('Delete this fill-up?')) return;
+    simpanIsi(bacaIsi().filter((r) => r.id !== btn.dataset.hapusIsi));
+    tampilkanSemua();
+    toast('Fill-up deleted');
+  }));
+}
+$('tombol-isi').onclick = sheetIsi;
 
 $('simpan-atur').onclick = () => {
   const harga = parseFloat($('input-harga').value);
@@ -652,15 +1018,21 @@ $('simpan-atur').onclick = () => {
   if (!(harga > 0)) return (err.textContent = 'The price must be more than 0.');
   if (!(interval >= 100)) return (err.textContent = 'The oil interval must be at least 100 km.');
   if (odoTeks && !(odo >= 0)) return (err.textContent = "That oil odometer doesn't look right.");
+  const tangki = parseFloat($('input-tangki').value);
+  const cadangan = parseFloat($('input-cadangan').value);
+  const botol = parseFloat($('input-botol').value);
+  if (!(tangki >= 1 && tangki <= 30)) return (err.textContent = 'The tank size should be between 1 and 30 L.');
+  if (!(cadangan >= 0 && cadangan < tangki)) return (err.textContent = 'The reserve should be less than the tank size.');
+  if (!(botol > 0 && botol <= 2)) return (err.textContent = 'One bottle should be between 0 and 2 L.');
   err.textContent = '';
-  simpanPengaturan({ ...bacaPengaturan(), harga, intervalOli: interval, odoOli: odo });
+  simpanPengaturan({ ...bacaPengaturan(), harga, intervalOli: interval, odoOli: odo, tangki, cadangan, botol });
   tampilkanSemua();
   toast('Saved ✓');
 };
 
 // Ekspor cadangan: di iPhone muncul menu Share (Save to Files / kirim ke WhatsApp)
 $('tombol-ekspor').onclick = async () => {
-  const isi = JSON.stringify({ versi: 1, dibuat: new Date().toISOString(), pengaturan: bacaPengaturan(), catatan: bacaCatatan() }, null, 2);
+  const isi = JSON.stringify({ versi: 2, dibuat: new Date().toISOString(), pengaturan: bacaPengaturan(), catatan: bacaCatatan(), isi: bacaIsi() }, null, 2);
   const namaFile = `ride-backup-${tanggalLokal()}.json`;
   const file = new File([isi], namaFile, { type: 'application/json' });
   if (navigator.canShare?.({ files: [file] })) {
@@ -684,6 +1056,8 @@ $('input-impor').onchange = async (e) => {
     if (!confirm(`Restore ${data.catatan.length} logs? This replaces the data on this phone.`)) return;
     simpanCatatan(data.catatan);
     if (data.pengaturan) simpanPengaturan({ ...data.pengaturan, oliAwalTerisi: true });
+    if (Array.isArray(data.isi)) simpanIsi(data.isi);
+    isiLabelAwal(true);
     terapkanTema(bacaPengaturan().tema);
     tampilkanSemua();
     toast('Backup restored ✓');
@@ -696,8 +1070,10 @@ $('input-impor').onchange = async (e) => {
 
 function tampilkanSemua() {
   tampilkanHariIni();
+  tampilkanBensin();
   tampilkanOli();
   tampilkanGrafik();
+  tampilkanPerJenis();
   tampilkanRiwayat();
   tampilkanPengaturan();
 }
