@@ -225,6 +225,22 @@ function tampilkanHariIni() {
   $('bulan-rata').textContent = r.hari ? rupiah(r.rata) : '–';
   $('bulan-kml').textContent = r.hari ? `${fmtAngka1.format(r.kml)} km/l` : '–';
 
+  // Ada hari yang bolong? Tawarkan isi otomatis
+  const celah = cariCelah();
+  $('celah-kartu').innerHTML = celah ? `
+    <div class="card celah">
+      <h3>🧩 ${celah.tanggal.length} day${celah.tanggal.length > 1 ? 's' : ''} not logged</h3>
+      <p>${fmtAngka0.format(celah.km)} km between ${aman(tglPendek(celah.dari.tanggal))} and ${aman(tglPendek(celah.ke.tanggal))} has no log yet.</p>
+      <div class="btn-baris">
+        <button class="btn" data-celah-lewati>Skip</button>
+        <button class="btn primary" data-celah>Fill in</button>
+      </div>
+    </div>` : '';
+  if (celah) {
+    $('celah-kartu').querySelector('[data-celah]').onclick = sheetCelah;
+    $('celah-kartu').querySelector('[data-celah-lewati]').onclick = () => lewatiCelah(celah);
+  }
+
   // Tombol utama sesuai kondisi
   const aksi = $('aksi-hari-ini');
   if (!catatan) {
@@ -273,6 +289,7 @@ function sheetBerangkat() {
     tutupSheet();
     tampilkanSemua();
     toast('Ride safe 🏍️');
+    if (cariCelah()) setTimeout(sheetCelah, 450);
   };
 }
 
@@ -494,7 +511,7 @@ const VONIS = { aman: ['✅', "You're good"], mepet: ['⚠️', 'Cutting it clos
 
 // km/l rata-rata 10 catatan terakhir (menurut trip meter)
 function kmlRata(daftar) {
-  const r = ringkas(daftar.filter((c) => hitung(c)).slice(-10));
+  const r = ringkas(daftar.filter((c) => hitung(c) && !c.estimasi).slice(-10));
   return r.kml || 40;
 }
 
@@ -553,7 +570,7 @@ function tanggalIsi(b, jenis) {
   const perHari = Array.from({ length: 7 }, () => []);
   for (const c of daftar) {
     const h = hitung(c);
-    if (h && keDate(c.tanggal) >= batas) perHari[keDate(c.tanggal).getDay()].push(h.jarak);
+    if (h && !c.estimasi && keDate(c.tanggal) >= batas) perHari[keDate(c.tanggal).getDay()].push(h.jarak);
   }
   const rata = perHari.map((x) => (x.length ? x.reduce((t, v) => t + v, 0) / x.length : laju));
   const pertama = jenis ? kmJenis(daftar, jenis) : null;
@@ -763,6 +780,92 @@ function sheetIsi() {
 }
 
 /* =========================================================
+   HARI BOLONG: km yang tidak tercatat dibagi ke hari-hari kosong
+     Celah   = odometer berangkat − odometer pulang sebelumnya,
+               dan ada tanggal kosong di antaranya
+     Bobot   = rata-rata km hari yang sama (Senin, Selasa, …) 4 minggu terakhir
+     km/l    = rata-rata km/l 10 catatan asli terakhir
+   Hasilnya ditandai "estimasi" supaya beda dari data asli.
+   ========================================================= */
+
+function cariCelah() {
+  const daftar = bacaCatatan();
+  const lewati = bacaPengaturan().celahLewati || [];
+  for (let i = daftar.length - 1; i > 0; i--) {
+    const dari = daftar[i - 1], ke = daftar[i];
+    if (dari.odoSore == null) continue;
+    const kmCelah = ke.odoPagi - dari.odoSore;
+    if (kmCelah < 1 || lewati.includes(ke.id)) continue;
+    const tanggal = [];
+    const d = keDate(dari.tanggal); d.setDate(d.getDate() + 1);
+    while (tanggalLokal(d) < ke.tanggal) { tanggal.push(tanggalLokal(d)); d.setDate(d.getDate() + 1); }
+    if (tanggal.length) return { dari, ke, km: kmCelah, tanggal };
+  }
+  return null;
+}
+
+function lewatiCelah(celah) {
+  const atur = bacaPengaturan();
+  simpanPengaturan({ ...atur, celahLewati: [...(atur.celahLewati || []), celah.ke.id] });
+  tampilkanSemua();
+}
+
+// Bagi km celah ke tiap tanggal kosong sesuai kebiasaan per hari
+function bagiCelah(celah) {
+  const daftar = bacaCatatan();
+  const asli = daftar.filter((c) => hitung(c) && !c.estimasi);
+  const batas = new Date(); batas.setDate(batas.getDate() - 28);
+  const perHari = Array.from({ length: 7 }, () => []);
+  for (const c of asli) if (keDate(c.tanggal) >= batas) perHari[keDate(c.tanggal).getDay()].push(hitung(c).jarak);
+  const semua = asli.length ? asli.reduce((t, c) => t + hitung(c).jarak, 0) / asli.length : 1;
+  const bobot = celah.tanggal.map((t) => {
+    const x = perHari[keDate(t).getDay()];
+    return Math.max(0.1, x.length ? x.reduce((a, b) => a + b, 0) / x.length : semua);
+  });
+  const total = bobot.reduce((a, b) => a + b, 0);
+  let sisa = celah.km;
+  return celah.tanggal.map((t, i) => {
+    const kmHari = i === celah.tanggal.length - 1 ? sisa : Math.round((celah.km * bobot[i]) / total * 10) / 10;
+    sisa = Math.round((sisa - kmHari) * 10) / 10;
+    return { tanggal: t, km: kmHari };
+  });
+}
+
+function sheetCelah() {
+  const celah = cariCelah();
+  if (!celah) return;
+  const bagian = bagiCelah(celah);
+  const kml = kmlRata(bacaCatatan());
+  const harga = bacaPengaturan().harga;
+  const totalRp = (celah.km / kml) * harga;
+  bukaSheet(`
+    <h1>🧩 Fill in missed days</h1>
+    <p class="hint">Your odometer went from <b>${fmtAngka1.format(celah.dari.odoSore)}</b> to <b>${fmtAngka1.format(celah.ke.odoPagi)}</b> km with no log in between.
+      Ride can spread these <b>${fmtAngka0.format(celah.km)} km</b> over the missed days, following how much you usually ride on each day of the week.</p>
+    <div class="card" style="margin:12px 0">
+      ${bagian.map((b) => `<div class="baris-info"><span>${aman(tglPendek(b.tanggal))}</span><b>${km(b.km)} · ${rupiah((b.km / kml) * harga)}</b></div>`).join('')}
+    </div>
+    <p class="hint">At your usual ${fmtAngka1.format(kml)} km/l, about <b>${rupiah(totalRp)}</b> in total. These days are marked <b>≈ Estimated</b>, and you can edit any of them in History.</p>
+    <button class="btn big primary" id="btn-simpan">Fill ${bagian.length} day${bagian.length > 1 ? 's' : ''}</button>
+    <button class="btn ghost" id="btn-lewati">Skip</button>`, false);
+  $('btn-simpan').onclick = () => {
+    const daftar = bacaCatatan();
+    let odo = celah.dari.odoSore;
+    for (const b of bagian) {
+      if (b.km <= 0) continue;
+      const sore = Math.round((odo + b.km) * 10) / 10;
+      daftar.push({ id: buatId(), tanggal: b.tanggal, odoPagi: odo, odoSore: sore, kml: Math.round(kml * 10) / 10, harga, catatan: '', jenis: null, estimasi: true });
+      odo = sore;
+    }
+    simpanCatatan(daftar);
+    tutupSheet();
+    tampilkanSemua();
+    toast(`Filled ${bagian.length} day${bagian.length > 1 ? 's' : ''} ✓`);
+  };
+  $('btn-lewati').onclick = () => { tutupSheet(); lewatiCelah(celah); };
+}
+
+/* =========================================================
    TAB 2: STATS (batang biaya per hari dalam satu bulan)
    ========================================================= */
 
@@ -915,6 +1018,7 @@ function tampilkanRiwayat() {
         <button class="h-item" data-id="${aman(c.id)}">
           <span><b>${aman(tglPendek(c.tanggal))}</b>
             ${c.jenis ? `<span class="meta jenis">${namaJenis(c.jenis)}</span>` : ''}
+            ${c.estimasi ? `<span class="meta estimasi">≈ Estimated</span>` : ''}
             <span class="meta">${h ? `${km(h.jarak)} · ${fmtAngka1.format(c.kml)} km/l` : 'Not back home yet'}${c.catatan ? ' · ' + aman(c.catatan) : ''}</span>
           </span>
           <span class="kanan">${h ? `<b>${rupiah(h.biaya)}</b><span class="meta">${fmtAngka2.format(h.liter)} L</span>` : '<span class="belum">–</span>'}</span>
@@ -968,7 +1072,10 @@ function sheetEdit(id) {
     const daftar = bacaCatatan();
     if (daftar.some((x) => x.tanggal === tanggal && x.id !== id)) return salah('That date already has a log. Edit that one instead.');
     const data = { tanggal, odoPagi: pagi, odoSore: sore, kml, harga, catatan: $('e-catatan').value.trim(), jenis };
-    if (c) Object.assign(daftar.find((x) => x.id === id), data);
+    if (c) {
+      const sama = c.odoPagi === pagi && c.odoSore === sore && c.kml === kml;
+      Object.assign(daftar.find((x) => x.id === id), data, { estimasi: !!c.estimasi && sama });
+    }
     else daftar.push({ id: buatId(), ...data });
     simpanCatatan(daftar);
     tutupSheet();
